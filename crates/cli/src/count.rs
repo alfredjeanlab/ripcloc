@@ -54,7 +54,7 @@ impl Stats {
 #[derive(Default)]
 pub struct Row {
     pub stats: Stats,
-    /// The share of each package by group, where a package of `None` holds the files outside
+    /// The share of each package by group, where a package of `None` contains the files outside
     /// every package of its group.
     pub packages: BTreeMap<(Arc<str>, Option<Arc<str>>), Stats>,
     /// The share of each chain of labels, from the top-level directory of a walked root down to
@@ -75,13 +75,14 @@ impl Row {
     }
 }
 
-/// What is counted, and how.
+/// Which files are counted, and how.
 #[derive(Clone, Copy, Debug)]
 pub struct Options {
     /// The size in bytes above which a file is not counted.
     pub max_bytes: u64,
-    /// Whether a language's lines are attributed to source or tests. Without it, each language is
-    /// one row, and no time is spent on telling tests apart.
+    /// Whether a language's lines are attributed to source or tests.
+    ///
+    /// Without it, each language is one row, and no time is spent on telling tests apart.
     pub attribution: bool,
     /// Whether the directories of dependencies, such as `node_modules`, are counted.
     pub deps: bool,
@@ -150,8 +151,8 @@ impl Input {
 ///
 /// Paths are compared in their canonical form, so that a path inside another, or one path given
 /// twice in different forms, is counted once. A directory is walked as it is given, since a short
-/// relative path is faster to open than a long absolute one, but a file is counted at its
-/// canonical path, which always has a parent directory to resolve.
+/// relative path is faster to open than a long absolute one. A file is counted at its canonical
+/// path instead, which always has a parent directory to resolve.
 fn inputs(paths: &[PathBuf]) -> anyhow::Result<Vec<Input>> {
     let mut paths = paths
         .iter()
@@ -166,10 +167,10 @@ fn inputs(paths: &[PathBuf]) -> anyhow::Result<Vec<Input>> {
     let inputs = paths
         .iter()
         .filter(|(canonical, _)| !is_nested(canonical))
-        .map(|(canonical, given)| {
+        .map(|(canonical, original)| {
             let file_type = fs::metadata(canonical).map(|m| m.file_type()).ok();
             let is_dir = file_type.is_some_and(|t| t.is_dir());
-            let path = if is_dir { given.to_path_buf() } else { canonical.clone() };
+            let path = if is_dir { original.to_path_buf() } else { canonical.clone() };
             Input { path, file_type }
         })
         .collect();
@@ -249,8 +250,8 @@ impl Drop for ThreadTally<'_> {
     }
 }
 
-/// The rows that files are counted into, the number of files that could not be read, and a
-/// buffer that is reused to read each file.
+/// The rows that files are counted into, the number of unreadable files, and a buffer that is
+/// reused to read each file.
 #[derive(Default)]
 struct Tally {
     rows: Rows,
@@ -259,8 +260,10 @@ struct Tally {
 }
 
 impl Tally {
-    /// Count the file at `path`, if it is a text file of a counted type and no larger than
-    /// [`Options::max_bytes`], or add one to the unreadable files if it cannot be read.
+    /// Count the file at `path`, or add one to the unreadable files if it cannot be read.
+    ///
+    /// The file is counted only if it is a text file of a counted type and no larger than
+    /// [`Options::max_bytes`].
     fn count_file(&mut self, path: &Path, options: &Options, resolver: &Resolver) {
         let (key, content) = match source(path, options.max_bytes, &mut self.buffer) {
             Ok(Some(source)) => source,
@@ -325,9 +328,10 @@ fn is_test(path: &Path, context: &Context) -> bool {
         || Classifier::of(context.language).is_test(from(&context.project))
 }
 
-/// The key of the file at `path` and its text in UTF-8 or another encoding that is compatible
-/// with ASCII, if it is a text file of a counted type and no larger than `max_bytes`, or the error
-/// if the file cannot be read.
+/// The key of the file at `path` and its text, or the error if the file cannot be read.
+///
+/// The text is in UTF-8 or another encoding that is compatible with ASCII. The result is `None`
+/// unless the file is a text file of a counted type and no larger than `max_bytes`.
 ///
 /// A file without an extension is keyed by its `#!` line. Coq and Verilog share the extension
 /// `.v`, Perl and Prolog share `.pl`, and D shares `.d` with the lists of dependencies that
@@ -339,13 +343,14 @@ fn source<'a>(
 ) -> io::Result<Option<(String, Cow<'a, [u8]>)>> {
     let mut key = syntax::file_key(path);
     let script = key.is_empty();
-    if script && is_never_script(path) || !script && !syntax::is_counted(&key) {
+    if script && is_never_script(path) || !script && !syntax::is_language_key(&key) {
         return Ok(None);
     }
     let Some(content) = read(path, max_bytes, script, buffer)? else { return Ok(None) };
     if script {
         let start = content.get(..SHEBANG_PREFIX).unwrap_or(content);
-        let Some(shebang) = syntax::shebang_key(start).filter(|k| syntax::is_counted(k)) else {
+        let Some(shebang) = syntax::shebang_key(start).filter(|k| syntax::is_language_key(k))
+        else {
             return Ok(None);
         };
         key = shebang.to_string();
@@ -367,8 +372,8 @@ fn source<'a>(
 /// The content of the regular file at `path`, if it is at most `max_bytes`, or the error if the
 /// file cannot be opened or read.
 ///
-/// The size comes from the open file, so a file is stat'ed once, and the content is read up to
-/// that size, so a file that grows while it is read is cut at the size it had when opened. With
+/// The size comes from the open file, so a file is stat'ed once. The content is read up to that
+/// size, so a file that grows while it is read is cut at the size it had when opened. With
 /// `script`, the rest of the file is read only when its first [`SHEBANG_PREFIX`] bytes start with
 /// `#!`, since most files without an extension are not scripts.
 fn read<'a>(
@@ -403,10 +408,10 @@ fn read<'a>(
 }
 
 /// Whether the file at `path`, which has no extension, is named like a file that is never a
-/// script, such as `LICENSE`, so that it is not opened to look for a `#!` line.
+/// script, such as `LICENSE`.
 ///
-/// Names match in any case, and an upper case name also matches with a suffix after a hyphen,
-/// such as `LICENSE-MIT`.
+/// Such a file is not opened to look for a `#!` line. Names match in any case, and an upper case
+/// name also matches with a suffix after a hyphen, such as `LICENSE-MIT`.
 fn is_never_script(path: &Path) -> bool {
     let Some(name) = path.file_name().and_then(|n| n.to_str()) else { return false };
     let stem = name.split_once('-').map_or("", |(stem, _)| stem);

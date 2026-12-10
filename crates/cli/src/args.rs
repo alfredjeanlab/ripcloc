@@ -10,7 +10,8 @@ use std::str::FromStr;
 use lexopt::Arg::{Long, Short, Value};
 
 /// The text of `-h` and `--help`.
-/// It leaves out `--max-depth` and `--max-file-size`, which are deprecated.
+///
+/// It leaves out the deprecated `--max-depth` and `--max-file-size`.
 const HELP: &str = "\
 Counts lines of code very fast.
 
@@ -45,8 +46,10 @@ pub(crate) enum Format {
     Json,
 }
 
-/// The options of one run. Each flag of a `--x` and `--no-x` pair has a field of its own, so that
-/// a pair that is given together is an error instead of the last one winning.
+/// The options of one run.
+///
+/// Each flag of a `--x` and `--no-x` pair has its own field, so that giving both flags of a pair
+/// is an error instead of the last one winning.
 pub(crate) struct Args {
     /// The files and directories to count, which are `.` when none is given.
     pub(crate) paths: Vec<PathBuf>,
@@ -64,11 +67,13 @@ pub(crate) struct Args {
     pub(crate) no_deps: bool,
     /// `--languages` prints the languages that ripcloc counts instead of counting any path.
     pub(crate) languages: bool,
-    /// The size in megabytes over which a file is skipped. It is left out of the help, since
-    /// `--large` and `--no-large` replace it.
+    /// The size in megabytes over which a file is skipped.
+    ///
+    /// It is left out of the help, since `--large` and `--no-large` replace it.
     pub(crate) max_file_size: Option<u64>,
-    /// The deepest directory that is walked. It is left out of the help, since a limit other
-    /// than the default is rarely useful.
+    /// The deepest directory that is walked.
+    ///
+    /// It is left out of the help, since a limit other than the default is rarely useful.
     pub(crate) max_depth: usize,
 }
 
@@ -80,8 +85,10 @@ enum Parsed {
 }
 
 impl Args {
-    /// Parse the arguments of the process. Help and the version are printed to stdout with exit
-    /// status 0, and a usage error is printed to stderr with exit status 2.
+    /// Parse the arguments of the process.
+    ///
+    /// Help and the version are printed to stdout with exit status 0, and a usage error is printed
+    /// to stderr with exit status 2.
     pub(crate) fn parse() -> Args {
         match parse(lexopt::Parser::from_env()) {
             Ok(Parsed::Run(args)) => args,
@@ -99,8 +106,9 @@ impl Args {
     }
 }
 
-/// Write `text` and exit with `code`. A reader that closes early, as `head` does, is not an
-/// error.
+/// Write `text` and exit with `code`.
+///
+/// A reader that closes early, as `head` does, is not an error.
 fn print_and_exit(mut out: impl Write, text: &str, code: i32) -> ! {
     let _ = out.write_all(text.as_bytes()).and_then(|()| out.flush());
     std::process::exit(code)

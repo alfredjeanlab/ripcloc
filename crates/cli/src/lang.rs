@@ -3,8 +3,8 @@
 
 //! Project language detection and source/test classification.
 //!
-//! A file with one of its project language's extensions is classified by that language's test
-//! patterns, matched against its path from either the walked root or its project's root.
+//! A file with an extension of the project language is classified by the test patterns of that
+//! language. They are matched against its path from either the walked root or the project root.
 //!
 //! Any other file is classified by [`GENERIC_TESTS`], and is source when none matches.
 //!
@@ -34,14 +34,14 @@ pub enum Language {
     Generic,
 }
 
-/// Test patterns for files that are not in the project's language. A `spec` directory alone does
-/// not make a test, because outside Ruby it more often holds specifications, such as
-/// `rustc_target/src/spec`. A file in it whose name ends in `spec` does, as in RSpec, busted and
-/// phpspec.
+/// Test patterns for files that are not in the project's language.
 ///
-/// A `tb` directory holds a hardware testbench. Hardware projects rarely have a manifest that is
-/// recognized, so they are generic, and a language with a manifest has its own patterns for its
-/// own files.
+/// A `spec` directory alone does not make a test, because outside Ruby it more often contains
+/// specifications, such as `rustc_target/src/spec`. A file in it whose name ends in `spec` does
+/// make a test, as in RSpec, busted and phpspec.
+///
+/// A `tb` directory contains a hardware testbench. Hardware projects rarely have a recognized
+/// manifest, so they are generic. A language with a manifest has its own patterns for its files.
 const GENERIC_TESTS: &[&str] = &[
     "**/tb/**",
     "**/tests/**",
@@ -74,7 +74,7 @@ impl Language {
             .unwrap_or(Self::Generic)
     }
 
-    /// Detect a project nested in another from the `names` of its directory's entries, which
+    /// Detect a project nested in another from the `names` of the entries in its directory, which
     /// include a manifest such as `Cargo.toml`.
     pub fn detect_nested(names: &[String]) -> Option<Self> {
         Self::from_manifests(names)
@@ -183,17 +183,20 @@ impl Language {
         }
     }
 
-    /// Whether the directory `dir` named `name` is skipped, such as build output and installed
-    /// dependencies, where `at_root` says whether it is directly inside the project's root.
-    /// Dependency directories are counted when `deps` is set.
+    /// Whether the directory `dir` named `name` is skipped, where `at_root` says whether it is
+    /// directly inside the project's root.
     ///
-    /// A name that only tools use is skipped at any depth, and a name that is also common in
-    /// source is skipped only directly inside the project's root, since that is where tools put
-    /// it. A name such as `build` that source also uses there is skipped only when the directory
-    /// does not directly hold a file with one of the language's extensions, since tools put their
-    /// output for these names in subdirectories or in other formats, such as `build/lib/` in
-    /// Python and `log/development.log` in Ruby. Only a directory with such a name is read, so
-    /// the check costs the rest of the walk nothing.
+    /// A skipped directory is one such as build output or installed dependencies. Dependency
+    /// directories are counted when `deps` is set.
+    ///
+    /// A name that only tools use is skipped at any depth. A name that is also common in source is
+    /// skipped only directly inside the project's root, since that is where tools put it.
+    ///
+    /// A name such as `build` that source also uses there is skipped only when the directory does
+    /// not directly contain a file with one of the language's extensions. This is because tools
+    /// put their output for these names in subdirectories or in other formats, such as
+    /// `build/lib/` in Python and `log/development.log` in Ruby. Only a directory with such a name
+    /// is read, so the check costs the rest of the walk nothing.
     pub fn skips(self, dir: &Path, name: &str, at_root: bool, deps: bool) -> bool {
         self.skipped_dirs().iter().any(|SkippedDir(pattern, kind, place)| {
             let matches =
@@ -203,21 +206,22 @@ impl Language {
                 && match place {
                     Place::Anywhere => true,
                     Place::Root => at_root,
-                    Place::RootUnlessSource => at_root && !self.holds_source(dir),
+                    Place::RootUnlessSource => at_root && !self.has_source(dir),
                 }
         })
     }
 
-    /// Whether `dir` directly holds a file with one of the language's extensions.
-    fn holds_source(self, dir: &Path) -> bool {
+    /// Whether `dir` directly contains a file with one of the language's extensions.
+    fn has_source(self, dir: &Path) -> bool {
         let extensions = self.extensions();
         names_in(dir).any(|name| {
             Path::new(&name).extension().is_some_and(|e| extensions.iter().any(|x| e == *x))
         })
     }
 
-    /// The directories that the language's tools write. A leading `*` in a name matches any
-    /// prefix.
+    /// The directories that the language's tools write.
+    ///
+    /// A leading `*` in a name matches any prefix.
     fn skipped_dirs(self) -> &'static [SkippedDir] {
         use DirKind::{Dependency, Output};
         use Place::{Anywhere, Root, RootUnlessSource};
@@ -269,10 +273,10 @@ impl Language {
     }
 }
 
-/// The name of a directory that a language's tools write, what it holds and where it is skipped.
+/// The name of a directory that a language's tools write, what it contains and where it is skipped.
 struct SkippedDir(&'static str, DirKind, Place);
 
-/// What a skipped directory holds.
+/// What a skipped directory contains.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DirKind {
     /// Installed third-party code, which `--deps` counts.
@@ -287,18 +291,20 @@ enum Place {
     Anywhere,
     /// Directly inside the project's root.
     Root,
-    /// Directly inside the project's root, when it does not directly hold a source file.
+    /// Directly inside the project's root, when it does not directly contain a source file.
     RootUnlessSource,
 }
 
-/// Files whose presence marks what their directory holds, whatever its name and depth. A
-/// `CACHEDIR.TAG` follows the Cache Directory Tagging specification, and Cargo, pytest and ruff
+/// Files whose presence marks what their directory contains, whatever its name and depth.
+///
+/// A `CACHEDIR.TAG` follows the Cache Directory Tagging specification, and Cargo, pytest and ruff
 /// write one into their output. A `pyvenv.cfg` marks a Python virtual environment.
 const MARKERS: &[(&str, DirKind)] =
     &[("CACHEDIR.TAG", DirKind::Output), ("pyvenv.cfg", DirKind::Dependency)];
 
-/// What a directory whose entries are `names` holds, when a marker file in it says so. Output wins
-/// over a dependency, since output is never counted.
+/// What a directory whose entries are `names` contains, when a marker file in it says so.
+///
+/// Output wins over a dependency, since output is never counted.
 pub fn marker(names: &[String]) -> Option<DirKind> {
     let found = |kind| MARKERS.iter().any(|(m, k)| *k == kind && names.iter().any(|n| n == m));
     [DirKind::Output, DirKind::Dependency].into_iter().find(|kind| found(*kind))
@@ -389,10 +395,12 @@ fn names_in(dir: &Path) -> impl Iterator<Item = String> {
 }
 
 /// The set of `patterns`, in which `*` matches within one path component and only `**` crosses a
-/// `/`, so that `src/*Test/**` does not match a `LoadTest` package deep inside `src/main`.
+/// `/`.
+///
+/// This keeps `src/*Test/**` from matching a `LoadTest` package deep inside `src/main`.
 ///
 /// A pattern ignores case unless a `*` in it is followed by a capital letter, which marks a
-/// camelCase word boundary that only holds with its case. Otherwise `*Test.swift` would match
+/// camelCase word boundary that exists only with its case. Otherwise `*Test.swift` would match
 /// `Latest.swift`.
 fn glob_set(patterns: &[&str]) -> GlobSet {
     let mut builder = GlobSetBuilder::new();
@@ -567,7 +575,7 @@ mod tests {
     }
 
     #[test]
-    fn a_generic_name_that_holds_source_is_counted() {
+    fn a_generic_name_that_has_source_is_counted() {
         let dir = tempfile::tempdir().unwrap();
         let build = dir.path().join("build");
         std::fs::create_dir_all(build.join("lib")).unwrap();

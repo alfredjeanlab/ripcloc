@@ -11,7 +11,7 @@ mod languages;
 mod literals;
 
 pub use languages::{
-    LANGUAGES, file_key, is_counted, is_make_dependencies, is_split, language_name, pl_key,
+    LANGUAGES, file_key, is_language_key, is_make_dependencies, is_split, language_name, pl_key,
     shebang_key, v_key,
 };
 use literals::{Literal, QUOTED, Special::*, literals};
@@ -220,15 +220,14 @@ pub fn comment_style(ext: &str) -> Option<CommentStyle> {
 
 /// Count the lines of `content`, using the comment syntax for the extension `ext`.
 ///
-/// A line with code is code, even when a block comment opens or closes on it, and the lines
-/// after it inside the comment are comments. Every non-blank line inside a string literal is code,
-/// even when it looks like a comment, except in a Python docstring, which is a string that is a
-/// statement of its own and whose lines are comments. Without a known comment syntax, every
-/// non-blank line is code. The content need not be UTF-8, and a leading UTF-8 byte order mark is
-/// ignored.
+/// A line with code is code, even when a block comment opens or closes on it, and the lines after
+/// it inside the comment are comments. Every non-blank line inside a string literal is code, even
+/// if it looks like a comment. The exception is a Python docstring, a string that is a statement of
+/// its own, whose lines are comments. Without a known comment syntax, every non-blank line is code.
+/// The content need not be UTF-8, and a leading UTF-8 byte order mark is ignored.
 ///
-/// In HTML, Vue and Svelte, the lines inside a `<script>` or `<style>` element are counted in the
-/// language of the element, and the lines that open and close it are markup.
+/// In HTML, Vue and Svelte, the lines inside a `<script>` or `<style>` element are counted in its
+/// language, and the lines that open and close it are markup.
 pub fn count_lines(content: &(impl AsRef<[u8]> + ?Sized), ext: &str) -> LineCounts {
     let content = content.as_ref();
     let content = content.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(content);
@@ -241,10 +240,11 @@ pub fn count_lines(content: &(impl AsRef<[u8]> + ?Sized), ext: &str) -> LineCoun
     }
 }
 
-/// Count the lines of `content`, Smalltalk, whose comments are written `"..."` and whose strings
-/// are written `'...'`. A quote that is doubled inside either stands for itself. A `$` makes the
-/// character after it a character literal, so `$"` and `$'` open neither, which the comment syntax
-/// of [`count_in`] cannot tell.
+/// Count the lines of Smalltalk source in `content`.
+///
+/// Its comments are written `"..."` and its strings are written `'...'`. A quote that is doubled
+/// inside either stands for itself. A `$` makes the character after it a character literal, so `$"`
+/// and `$'` open neither, which the comment syntax of [`count_in`] cannot tell.
 ///
 /// A line is a comment when every byte on it that is not whitespace is inside a comment.
 fn count_smalltalk(content: &[u8]) -> LineCounts {
@@ -284,13 +284,13 @@ fn count_smalltalk(content: &[u8]) -> LineCounts {
     counts
 }
 
-/// Count the lines of `content`, fixed-form source in which a line whose byte at `column` is one
-/// of `marks` is a comment, and so is a line that starts with `line_comment` after its
-/// indentation.
+/// Count the lines of fixed-form source in `content`, where a line is a comment if its byte at
+/// `column` is one of `marks`.
 ///
-/// Fixed-form Fortran marks a comment with `C`, `c`, `*` or `!` in the first column, and COBOL
-/// with `*` or `/` in its indicator column, the seventh, after a sequence number. Neither has
-/// block comments or strings that span lines, so a line is told apart by its first bytes alone.
+/// A line that starts with `line_comment` after its indentation is a comment too. Fixed-form
+/// Fortran marks a comment with `C`, `c`, `*` or `!` in the first column. COBOL marks one with `*`
+/// or `/` in its indicator column, the seventh, after a sequence number. Neither has block comments
+/// or strings that span lines, so a line is told apart by its first bytes alone.
 fn count_fixed_form(
     content: &[u8],
     column: usize,
@@ -339,9 +339,9 @@ type CodeStarts = Vec<(usize, LineCounts)>;
 /// Count the lines of `content`, markup in the language of `ext` that has `<script>` and `<style>`
 /// elements, whose bodies are counted in their own languages.
 ///
-/// An element has a body only when its opening tag ends on the line where it starts and the
-/// element does not close on that line. The body ends at the first line with the closing tag, as it
-/// does in a browser, even when the tag is inside a string or comment of the embedded language.
+/// An element has a body only when its opening tag ends on the line where it starts and the element
+/// does not close on that line. The body ends at the first line with the closing tag, as it does in
+/// a browser. This is so even when the tag is inside a string or comment of the embedded language.
 fn count_markup(content: &[u8], ext: &str) -> LineCounts {
     let mut counts = LineCounts::default();
     let offset = |line: &[u8]| line.as_ptr().addr() - content.as_ptr().addr();
@@ -374,9 +374,10 @@ fn count_markup(content: &[u8], ext: &str) -> LineCounts {
     counts
 }
 
-/// The closing tag and language of the `<script>` or `<style>` element whose body starts after
-/// `line`, or `None` if no body starts there. `in_comment` says whether the line starts inside an
-/// HTML comment, and is updated to say whether the next line does.
+/// The closing tag and language of the `<script>` or `<style>` element whose body follows `line`.
+///
+/// The result is `None` if no body starts there. `in_comment` says whether the line starts inside
+/// an HTML comment, and is updated to say whether the next line does.
 fn element_opening(line: &[u8], in_comment: &mut bool) -> Option<(&'static [u8], &'static str)> {
     const ELEMENTS: [(&[u8], &[u8]); 2] = [(b"<script", b"</script"), (b"<style", b"</style")];
     let mut i = 0;
@@ -413,8 +414,9 @@ fn element_opening(line: &[u8], in_comment: &mut bool) -> Option<(&'static [u8],
     }
 }
 
-/// The extension of the language of a `<script>` element, if `script`, or else of a `<style>`
-/// element, with the `attributes` in its opening tag. The extension of an unknown language is
+/// The language extension of a `<script>` element if `script`, or else of a `<style>` element.
+///
+/// The element has the `attributes` in its opening tag. The extension of an unknown language is
 /// empty, so that every line of the element is code.
 fn element_language(script: bool, attributes: &[u8]) -> &'static str {
     // The values of `lang` that name a language, with the extension of each.
@@ -492,10 +494,10 @@ fn find_ignore_case(text: &[u8], needle: &[u8]) -> Option<usize> {
 }
 
 /// The lines of a text in one language, each with its code, which is the line without its comments
-/// and without its string and character literals.
+/// and its string and character literals.
 ///
-/// The code of a line is found only when [`CodeLines::code`] asks for it, because a line whose
-/// code is not needed is only scanned for the state after it, which costs less.
+/// The code of a line is found only when [`CodeLines::code`] asks for it. A line whose code is not
+/// needed is only scanned for the state after it, which costs less.
 pub struct CodeLines<'a> {
     lines: Lines<'a>,
     syntax: Syntax,
@@ -574,8 +576,8 @@ impl Str {
         Some(Str { close, len: u8::try_from(len).ok()?, escape, spans })
     }
 
-    /// The offset in `text` after the end of the string, whose contents continue at `from`, or
-    /// `None` if it does not end in `text`.
+    /// The offset in `text` after the end of the string, whose contents continue at `from`,
+    /// or `None` if it does not end in `text`.
     fn end(&self, text: &[u8], from: usize) -> Option<usize> {
         let close = self.close.get(..usize::from(self.len))?;
         let (&first, escape) = (close.first()?, self.escape);
@@ -599,8 +601,10 @@ impl Str {
     }
 }
 
-/// The offset in `text` after the end of the template literal whose contents continue at `from`,
-/// or after the `${` that opens a substitution in it, or `None` if neither is in `text`.
+/// The offset in `text` after the end of the template literal that continues at `from`, or after
+/// the `${` that opens a substitution in it.
+///
+/// The result is `None` if neither is in `text`.
 fn template_end(text: &[u8], from: usize) -> Option<usize> {
     let mut i = from;
     loop {
@@ -615,7 +619,9 @@ fn template_end(text: &[u8], from: usize) -> Option<usize> {
 }
 
 /// The mode inside the C++ raw string that the `"` at `quote` in `code` opens, and the offset of
-/// its contents, or `None` if the quote does not open one.
+/// its contents.
+///
+/// The result is `None` if the quote does not open a raw string.
 fn cpp_raw_string_at(code: &[u8], quote: usize) -> Option<(Mode, usize)> {
     let r = quote.checked_sub(1).filter(|&r| code.get(r) == Some(&b'R'))?;
     let start = match code.get(..r) {
@@ -644,8 +650,9 @@ fn ident_before(code: &[u8], at: usize) -> bool {
 }
 
 /// The offset after the character literal whose `'` is at `quote` in `code`, such as `'"'`,
-/// `'\''`, `'\u{7b}'` or `'é'`, or `None` if none starts there, as when the quote starts a Rust
-/// lifetime.
+/// `'\''`, `'\u{7b}'` or `'é'`.
+///
+/// The result is `None` if no literal starts there, as when the quote starts a Rust lifetime.
 fn char_literal_end(code: &[u8], quote: usize) -> Option<usize> {
     let rest = code.get(quote + 1..)?;
     let len = match *rest.first()? {
@@ -680,7 +687,9 @@ enum Mode {
 struct State {
     mode: Mode,
     /// A stack of bytes, innermost lowest, each one more than the number of `{` that are open in
-    /// its substitution. A substitution nested deeper than the stack holds is taken for text.
+    /// its substitution.
+    ///
+    /// A substitution that is nested deeper than the stack has room for is taken for text.
     substitutions: u64,
 }
 
@@ -697,8 +706,10 @@ struct Syntax {
     starts: [bool; 256],
     /// The bytes in `starts`, and those that the scanner stops at for strings.
     special: [bool; 256],
-    /// The bytes in `special`, in order. When there are at most three, they are found with
-    /// `memchr`, which is faster than looking up every byte in `special`.
+    /// The bytes in `special`, in order.
+    ///
+    /// When there are at most three, they are found with `memchr`, which is faster than looking up
+    /// every byte in `special`.
     special_bytes: Vec<u8>,
     /// The quotes that can open a string that spans lines, among which is the `|` of Jsonnet's
     /// text blocks.
@@ -706,11 +717,12 @@ struct Syntax {
     /// The bytes in `spanning`, and the first bytes of the block comment delimiters, without
     /// which a line that starts in code ends in code.
     openers: Vec<u8>,
-    /// Whether a block comment can open after code, as C's `/*` and OCaml's `(*` do. An HTML
-    /// comment cannot, since a Markdown code block may show one opening.
+    /// Whether a block comment can open after code, as C's `/*` and OCaml's `(*` do.
+    ///
+    /// An HTML comment cannot, since a Markdown code block may show one opening.
     c_like: bool,
     /// Whether a string that is a statement of its own is documentation, as a docstring is in
-    /// Python and in the languages that share its syntax.
+    /// Python and the languages that share its syntax.
     docstrings: bool,
 }
 
@@ -824,8 +836,9 @@ impl Syntax {
         self.special.get(usize::from(byte)).copied().unwrap_or(true)
     }
 
-    /// Whether [`Syntax::scan`] can end in another state than `state` after `text`. It cannot when
-    /// `text` starts in code outside every substitution and has none of the `openers`.
+    /// Whether [`Syntax::scan`] can end in another state than `state` after `text`.
+    ///
+    /// It cannot if `text` starts in code outside every substitution and has none of the `openers`.
     fn may_leave(&self, state: &State, text: &[u8]) -> bool {
         if state.mode != Mode::Code || state.substitutions != 0 {
             return true;
@@ -851,8 +864,9 @@ impl Syntax {
     }
 
     /// Count the lines of `content`, where a block comment can open after code only on the lines
-    /// that start at the sorted offsets `opens_after_code`, and where `DOCSTRINGS` is whether the
-    /// language has docstrings.
+    /// that start at the sorted offsets `opens_after_code`.
+    ///
+    /// `DOCSTRINGS` is whether the language has docstrings.
     fn count<const PUSH: bool, const DOCSTRINGS: bool>(
         &self,
         content: &[u8],
@@ -1017,9 +1031,11 @@ impl Syntax {
         counts
     }
 
-    /// Count the lines from `line` on, which `lines` follow in `content`, while they start in code
-    /// outside every string, end before the offset `until` and open no block comment. Return the
-    /// first line that does not, or `None` after the last line.
+    /// Count the lines from `line` on while they start in code outside every string, end before
+    /// `until` and do not open a block comment.
+    ///
+    /// The lines after `line` in `content` are `lines`, and `until` is an offset in `content`.
+    /// Return the first line that does not meet these conditions, or `None` after the last line.
     ///
     /// Such a line is blank, a line comment or code by its first bytes alone, and most lines are
     /// such lines. The loop keeps its cursor and counts in registers only when it is a function of
@@ -1061,8 +1077,9 @@ impl Syntax {
         next
     }
 
-    /// Whether `text`, a line without leading whitespace that starts in code outside every string,
-    /// is a line comment rather than code, or `None` if it opens a block comment.
+    /// Whether `text` is a line comment rather than code, or `None` if it opens a block comment.
+    ///
+    /// The text is a line without leading whitespace that starts in code outside every string.
     ///
     /// The loop in [`Syntax::count_plain`] keeps more of its state in registers when this is not
     /// inlined into it.
@@ -1077,8 +1094,9 @@ impl Syntax {
         Some(self.style.line.iter().any(|p| text.starts_with(p.as_bytes())))
     }
 
-    /// The offset in `text` after the end of `comment`, or `None` if it does not end in `text`, in
-    /// which case `comment` holds its depth at the end of `text`.
+    /// The offset in `text` after the end of `comment`, or `None` if it does not end in `text`.
+    ///
+    /// In that case, `comment` is left with its depth at the end of `text`.
     fn comment_end(&self, text: &[u8], comment: &mut Comment) -> Option<usize> {
         let mut i = 0;
         loop {
@@ -1129,10 +1147,12 @@ impl Syntax {
         offsets
     }
 
-    /// The state after `text`, which starts in `state`, where `code` is called with each run of
-    /// `text` that is outside every comment and string and character literal.
+    /// The state after `text`, which starts in `state`.
     ///
-    /// Comments and strings are found in the order in which they open, so that a quote inside a
+    /// The `code` closure is called with each run of `text` that is outside every comment, string
+    /// and character literal.
+    ///
+    /// Comments and strings are found in the order in which they open. This way, a quote inside a
     /// comment, as in `// don't`, does not open a string, and a comment delimiter inside a string
     /// does not open a comment. A string that does not span lines ends with the line.
     ///
@@ -1233,12 +1253,11 @@ impl Syntax {
         }
     }
 
-    /// The docstring that `text`, a line without leading whitespace that starts in code, starts
-    /// with, or `None` if it does not start with a string or the string does not end its statement
-    /// on the line.
+    /// The docstring that `text` starts with, or `None` if it does not start with a string that
+    /// ends its statement on the line.
     ///
-    /// The string may have a prefix of `r`, `u` or `b` in either case. An f-string is not a
-    /// docstring.
+    /// The text is a line without leading whitespace that starts in code. The string may have a
+    /// prefix of `r`, `u` or `b` in either case. An f-string is not a docstring.
     fn docstring_at(&self, text: &[u8]) -> Option<Docstring> {
         let Some((Mode::Str(s), contents)) = self.string_at(text, string_start(text)?) else {
             return None;
@@ -1249,17 +1268,18 @@ impl Syntax {
         }
     }
 
-    /// Whether the line at `offset` in `content` continues the statement of the line of code
-    /// before it, so that a string that starts the line is part of an expression.
+    /// Whether the line at `offset` in `content` continues the statement of the line of code above.
+    ///
+    /// If it does, a string that starts the line is part of an expression.
     ///
     /// `last_str` is the offset of the last line before `offset` that starts inside a string, with
-    /// that string, and `last_docstring` is the offset of the last line on which a docstring ends.
+    /// that string. `last_docstring` is the offset of the last line on which a docstring ends.
     /// The lines after `last_str` start outside every string.
     ///
     /// A statement continues when the line before ends with `\`, an operator, a comma, `.` or an
-    /// opening bracket, or with `and`, `or`, `not`, `in`, `is`, `if` or `else`, or when it opens
-    /// more brackets than it closes. It also continues when the line before is a string that is
-    /// not a docstring, since two strings in brackets join into one.
+    /// opening bracket, or with `and`, `or`, `not`, `in`, `is`, `if` or `else`. It also continues
+    /// when that line opens more brackets than it closes. Since two strings in brackets join into
+    /// one, it continues as well when that line is a string that is not a docstring.
     #[inline(never)]
     fn continues(
         &self,
@@ -1313,8 +1333,9 @@ impl Syntax {
         }
     }
 
-    /// The mode inside the string that the quote at `at` in `code` opens, and the offset of its
-    /// contents, or `None` if the quote does not open one.
+    /// The mode inside the string that opens at `at` in `code`, and the offset of its contents.
+    ///
+    /// The result is `None` if the quote at `at` does not open a string.
     fn string_at(&self, code: &[u8], at: usize) -> Option<(Mode, usize)> {
         const HASHES: &[u8] = b"################";
         let (head, rest) = code.split_at_checked(at)?;
@@ -1347,13 +1368,14 @@ impl Syntax {
 enum Docstring {
     /// The string ends on the line, and nothing but a comment follows it.
     Line,
-    /// The string continues on the next line, and is a docstring if its statement ends where it
-    /// does.
+    /// The string continues past the line, and is a docstring if its statement ends where it does.
     Opens(Str),
 }
 
-/// The offset of the quote that opens the string at the start of `text`, after a prefix of `r`, `u`
-/// or `b` in either case, or `None` if `text` does not start with such a string.
+/// The offset of the quote that opens the string at the start of `text`, or `None` if `text` does
+/// not start with a string.
+///
+/// The string may have a prefix of `r`, `u` or `b` in either case.
 fn string_start(text: &[u8]) -> Option<usize> {
     match text {
         [b'"' | b'\'', ..] => Some(0),
@@ -1362,19 +1384,18 @@ fn string_start(text: &[u8]) -> Option<usize> {
     }
 }
 
-/// Whether `rest`, the text after a string, ends the statement that the string starts, which it
-/// does when it is blank or a comment.
+/// Whether `rest`, the text after a string, ends the statement that the string starts.
+///
+/// It does when it is blank or a comment.
 fn ends_statement(rest: &[u8]) -> bool {
     matches!(trim_start(rest).first(), None | Some(b'#'))
 }
 
-/// Whether the `/` at `slash` in the JavaScript `code` opens a regular expression rather than
-/// dividing.
+/// Whether the `/` at `slash` in JavaScript `code` opens a regular expression rather than dividing.
 ///
-/// A regular expression follows an operator, an opening bracket, `=>`, a keyword such as
-/// `return`, or nothing. A `/` after any other `>`, or after `<` or `}`, is taken for division,
-/// or for the end of a JSX tag such as `</a>` or `<b />`, because a regular expression rarely
-/// follows them.
+/// A regular expression follows an operator, an opening bracket, `=>`, a keyword such as `return`,
+/// or nothing. A `/` after any other `>`, or after `<` or `}`, is taken for division or for the end
+/// of a JSX tag such as `</a>` or `<b />`. A regular expression rarely follows them.
 fn opens_regex(code: &[u8], slash: usize) -> bool {
     const KEYWORDS: &[&[u8]] = &[
         b"return", b"typeof", b"case", b"in", b"of", b"delete", b"void", b"throw", b"new", b"else",
@@ -1396,9 +1417,10 @@ fn opens_regex(code: &[u8], slash: usize) -> bool {
     }
 }
 
-/// The offset after the JavaScript regular expression whose opening `/` is at `slash` in `code`,
-/// or the end of `code` if it is not closed there. A `/` inside a character class such as `[/]`
-/// does not close it.
+/// The offset after the JavaScript regular expression whose opening `/` is at `slash` in `code`.
+///
+/// The result is the end of `code` if the expression is not closed there. A `/` inside a character
+/// class such as `[/]` does not close it.
 fn regex_end(code: &[u8], slash: usize) -> usize {
     let mut i = slash + 1;
     let mut in_class = false;
@@ -1415,8 +1437,7 @@ fn regex_end(code: &[u8], slash: usize) -> usize {
     code.len()
 }
 
-/// The offset of the first of `bytes` in `content` at or after `from`, or `usize::MAX` if there is
-/// none.
+/// The offset of the first of `bytes` in `content` at or after `from`, or else `usize::MAX`.
 fn find_any(content: &[u8], from: usize, bytes: &[u8]) -> usize {
     let Some(rest) = content.get(from..) else { return usize::MAX };
     let at = match *bytes {
@@ -1467,8 +1488,9 @@ fn find(text: &[u8], delimiter: &[u8]) -> Option<usize> {
     None
 }
 
-/// Whether `text` starts with `prefix`, a delimiter or quote of a few bytes, which are compared
-/// one by one, since that is faster than a call to `memcmp` for so few.
+/// Whether `text` starts with `prefix`, a delimiter or quote of a few bytes.
+///
+/// The bytes are compared one by one, since that is faster than a call to `memcmp` for so few.
 fn starts_with(text: &[u8], prefix: &[u8]) -> bool {
     text.len() >= prefix.len() && text.iter().zip(prefix).all(|(a, b)| a == b)
 }
@@ -1556,8 +1578,7 @@ pub fn trim_end(mut text: &[u8]) -> &[u8] {
     text
 }
 
-/// The number of bytes in the UTF-8 character that starts with `first`, or 1 if `first` cannot
-/// start one.
+/// The width in bytes of the UTF-8 character that `first` starts, or 1 if `first` cannot start one.
 pub fn utf8_width(first: u8) -> usize {
     match first {
         0xC0..=0xDF => 2,

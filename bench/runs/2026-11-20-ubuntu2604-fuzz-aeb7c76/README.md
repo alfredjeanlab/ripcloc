@@ -23,5 +23,5 @@ file have a wider deviation than the others, for every tool. ripcloc's peak memo
 corpora, from 56 to 110 MiB on linux, since each walker thread keeps a read buffer as large as the largest file that it
 has read, up to 16 MiB. Even its largest run used less memory than the smallest run of every other tool.
 
-`bench/suite --markdown bench/runs/2026-11-20-ubuntu2604-fuzz-aeb7c76/raw.csv` prints these results as tables, with
-each tool's multiples of ripcloc combined by their geometric mean.
+`bench/suite --markdown bench/runs/2026-11-20-ubuntu2604-fuzz-aeb7c76/raw.csv` prints these results as tables,
+with each tool's multiples of ripcloc combined by their geometric mean.

@@ -30,9 +30,9 @@ pub fn paint(on: bool, code: u8, text: &str) -> String {
 
 /// The help text with its section headings, its flags and its defaults colored.
 ///
-/// A heading is the word before the first `:` of a line that starts without indentation, a flag
+/// A heading is the word before the first `:` of a line that starts without indentation. A flag
 /// column is the start of an indented line that begins with `-` or `[`, up to the gap before its
-/// description, and a default is each `[default: …]`.
+/// description. A default is each `[default: …]`.
 pub fn help(text: &str) -> String {
     let mut out = String::with_capacity(text.len() * 2);
     for line in text.split_inclusive('\n') {

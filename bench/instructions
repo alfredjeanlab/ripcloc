@@ -103,8 +103,8 @@ def instructions(executable, argument):
 
 def measure(executable, runs):
     """The least instructions of `runs` runs of each input, less those of generating the inputs."""
-    least = {name: min(instructions(executable, name) for _ in range(runs)) for name in ["none", *INPUTS]}
-    return {name: least[name] - least["none"] for name in INPUTS}
+    minimums = {name: min(instructions(executable, name) for _ in range(runs)) for name in ["none", *INPUTS]}
+    return {name: minimums[name] - minimums["none"] for name in INPUTS}
 
 
 def read_baseline(path):

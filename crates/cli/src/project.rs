@@ -29,18 +29,22 @@ pub struct Context {
     /// The language of the walked root's project, whose excludes apply to everything below it.
     pub root_language: Language,
     pub package: Option<Arc<str>>,
-    /// The path from the walked root to the project that declares the package, or would declare
-    /// it, which is empty for the walked root's own packages.
+    /// The path from the walked root to the project that declares the package or would declare it.
+    ///
+    /// It is empty for the walked root's own packages.
     pub group: Arc<str>,
-    /// The labels that a breakdown nests the directory under, one per level: the top-level
-    /// directory, then the name of each package that encloses it below that. One of the walked
-    /// root's own packages takes the place of the top-level directory.
+    /// The labels that a breakdown nests the directory under, one per level.
+    ///
+    /// They are the top-level directory, then the name of each package that encloses it below
+    /// that. One of the walked root's own packages takes the place of the top-level directory.
     pub chain: Arc<[Arc<str>]>,
-    /// What a marker file in the directory says that it holds, such as a `pyvenv.cfg` for a
+    /// What a marker file in the directory says that it contains, such as a `pyvenv.cfg` for a
     /// virtual environment.
     pub marker: Option<DirKind>,
     /// The root and label of the outermost Go module with more than one package that encloses
-    /// the directory, whose directories with `.go` files are each a package.
+    /// the directory.
+    ///
+    /// The directories of that module with `.go` files are each a package.
     pub go_module: Option<(Arc<Path>, Arc<str>)>,
 }
 
@@ -51,8 +55,7 @@ type Membership = (Arc<str>, Arc<str>);
 pub struct Resolver {
     roots: HashSet<PathBuf>,
     contexts: Mutex<HashMap<PathBuf, Arc<Context>>>,
-    /// Package names and their groups by absolute directory, inserted by the project that declares
-    /// them.
+    /// Package names and groups by absolute directory, inserted by the project that declares them.
     packages: Mutex<HashMap<PathBuf, Membership>>,
 }
 

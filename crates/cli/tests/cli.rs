@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Alfred Jean LLC
 
-//! Behavioral specs for the `ripcloc` binary.
-
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
 use std::path::Path;
@@ -16,8 +14,10 @@ fn ripcloc() -> Command {
     cmd
 }
 
-/// A small Cargo project in a temporary directory: `cloc-cmd` is one crate with a source file and a
-/// test file, and `cloc-cmd-auto-detect` is a workspace of two crates.
+/// A small Cargo project named `name` in a temporary directory.
+///
+/// `cloc-cmd` is one crate with a source file and a test file, and `cloc-cmd-auto-detect` is a
+/// workspace of two crates.
 fn fixture(name: &str) -> tempfile::TempDir {
     match name {
         "cloc-cmd" => tree(&[
@@ -86,8 +86,8 @@ fn cloc_json(dir: &Path) -> serde_json::Value {
 // Basic output
 // =============================================================================
 
-/// The text report has a header, a row for each language and kind, a total for each kind and a
-/// grand total, each between rules, with every count of the fixture exact
+// The text report has a header, a row for each language and kind, a total for each kind and a
+// grand total, each between rules, with every count of the fixture exact
 #[test]
 fn text_report_counts_the_fixture() {
     let dir = fixture("cloc-cmd");
@@ -112,8 +112,8 @@ fn text_report_counts_the_fixture() {
     assert_eq!(String::from_utf8(output.stdout).unwrap(), expected.join("\n") + "\n");
 }
 
-/// The JSON report has the same counts as the text report, and no `packages` in a project of one
-/// package
+// The JSON report has the same counts as the text report, and no `packages` in a project of one
+// package
 #[test]
 fn json_report_counts_the_fixture() {
     let dir = fixture("cloc-cmd");
@@ -154,7 +154,7 @@ fn json_report_counts_the_fixture() {
 // Language defaults
 // =============================================================================
 
-/// Language-specific build and dependency directories are not counted
+// Language-specific build and dependency directories are not counted
 #[test]
 fn skips_language_default_dirs() {
     let temp = tempfile::tempdir().unwrap();
@@ -172,8 +172,8 @@ fn skips_language_default_dirs() {
     assert_eq!(language(&json, "JavaScript", "source")["files"], 1);
 }
 
-/// A generic name such as `build` is skipped only directly inside the project's root, and a
-/// virtual environment or cache is skipped by its marker file whatever its name
+// A generic name such as `build` is skipped only directly inside the project's root, and a
+// virtual environment or cache is skipped by its marker file whatever its name
 #[test]
 fn skips_generated_dirs_by_place_and_marker() {
     let temp = tree(&[
@@ -192,8 +192,8 @@ fn skips_generated_dirs_by_place_and_marker() {
     assert_eq!(language(&json, "Python", "source")["files"], 4);
 }
 
-/// A directory with a generic name such as `build` or `env` is counted, even directly inside the
-/// project's root, when it holds the project's own source
+// A directory with a generic name such as `build` or `env` is counted, even directly inside the
+// project's root, when it holds the project's own source
 #[test]
 fn counts_source_in_dirs_with_generic_names() {
     let temp = tree(&[
@@ -211,7 +211,7 @@ fn json_with(dir: &Path, args: &[&str]) -> serde_json::Value {
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
-/// `--deps` counts a virtual environment, which is found by its `pyvenv.cfg`
+// `--deps` counts a virtual environment, which is found by its `pyvenv.cfg`
 #[test]
 fn deps_count_a_virtual_environment() {
     let temp = tree(&[
@@ -228,7 +228,7 @@ fn deps_count_a_virtual_environment() {
     assert_eq!(files(&["--deps"]), 2);
 }
 
-/// `--deps` counts `node_modules/` and Go's `vendor/`
+// `--deps` counts `node_modules/` and Go's `vendor/`
 #[test]
 fn deps_count_node_modules_and_vendor() {
     let temp = tree(&[
@@ -253,7 +253,7 @@ fn deps_count_node_modules_and_vendor() {
     assert_eq!(files(&["--deps"]), 2);
 }
 
-/// Build output such as Rust's `target/` is skipped even with `--deps`
+// Build output such as Rust's `target/` is skipped even with `--deps`
 #[test]
 fn deps_still_skip_build_output() {
     let temp = tree(&[
@@ -265,8 +265,8 @@ fn deps_still_skip_build_output() {
     assert_eq!(language(&json, "Rust", "source")["files"], 1);
 }
 
-/// A file without an extension is counted in the language that its `#!` line names, and any other
-/// file without an extension is not counted
+// A file without an extension is counted in the language that its `#!` line names, and any other
+// file without an extension is not counted
 #[test]
 fn counts_scripts_by_shebang() {
     let temp = tree(&[
@@ -281,8 +281,8 @@ fn counts_scripts_by_shebang() {
     assert_eq!(json["totals"]["total"]["files"], 2);
 }
 
-/// A `.v` file is Coq or Verilog by its content, and Visual Basic in a `.Tests` project is a test,
-/// as C# is
+// A `.v` file is Coq or Verilog by its content, and Visual Basic in a `.Tests` project is a test,
+// as C# is
 #[test]
 fn tells_coq_from_verilog_and_attributes_visual_basic_tests() {
     let temp = tree(&[
@@ -301,7 +301,7 @@ fn tells_coq_from_verilog_and_attributes_visual_basic_tests() {
     assert_eq!(language(&json, "XML", "source")["files"], 1);
 }
 
-/// In a project without a manifest, a file in a `tb` directory is part of a testbench
+// In a project without a manifest, a file in a `tb` directory is part of a testbench
 #[test]
 fn testbenches_are_tests() {
     let temp = tree(&[
@@ -314,9 +314,9 @@ fn testbenches_are_tests() {
     assert_eq!(json["totals"]["test"]["files"], 1);
 }
 
-/// A file without an extension that is named like a license or a list of owners is not a script,
-/// even with a `#!` line, but a script with another name is counted in full, and a file that is
-/// counted by its name, such as `Makefile`, is still counted
+// A file without an extension that is named like a license or a list of owners is not a script,
+// even with a `#!` line, but a script with another name is counted in full, and a file that is
+// counted by its name, such as `Makefile`, is still counted
 #[test]
 fn well_known_names_are_not_scripts() {
     let script = format!("#!/bin/sh\n{}", "echo hi\n".repeat(40));
@@ -335,7 +335,7 @@ fn well_known_names_are_not_scripts() {
     assert_eq!(language(&json, "Makefile", "other")["code"], 2);
 }
 
-/// A monorepo without a root manifest is broken down by the packages of its nested projects
+// A monorepo without a root manifest is broken down by the packages of its nested projects
 #[test]
 fn breaks_down_nested_projects() {
     let temp = tree(&[
@@ -364,8 +364,8 @@ fn breaks_down_nested_projects() {
     assert!(json["languages"].as_array().unwrap().iter().all(|l| l["language"] != "JavaScript"));
 }
 
-/// By default each top-level directory is one row, and `--depth 2` lists the packages in them.
-/// Every level adds up to the row above it.
+// By default each top-level directory is one row, and `--depth 2` lists the packages in them.
+// Every level adds up to the row above it.
 #[test]
 fn depth_breaks_directories_down_into_packages() {
     let temp = tree(&[
@@ -411,8 +411,8 @@ fn depth_breaks_directories_down_into_packages() {
     assert!(none.lines().all(|l| !l.starts_with("  ")), "{none}");
 }
 
-/// The iOS and Android apps inside a React Native project are projects of their own, whose tests
-/// follow the conventions of Xcode and Gradle, and whose build directories are skipped
+// The iOS and Android apps inside a React Native project are projects of their own, whose tests
+// follow the conventions of Xcode and Gradle, and whose build directories are skipped
 #[test]
 fn mobile_apps_have_their_platforms_tests() {
     let temp = tree(&[
@@ -443,7 +443,7 @@ fn mobile_apps_have_their_platforms_tests() {
     assert!(!rows.iter().any(|l| l["language"] == "Java" && l["kind"] == "source"), "{json}");
 }
 
-/// A nested project under the root's test directory is still tests
+// A nested project under the root's test directory is still tests
 #[test]
 fn nested_projects_keep_the_roots_tests() {
     let temp = tree(&[
@@ -456,7 +456,7 @@ fn nested_projects_keep_the_roots_tests() {
     assert_eq!(language(&json, "Go", "test")["files"], 1);
 }
 
-/// Several paths are counted together, and a path inside another is counted once
+// Several paths are counted together, and a path inside another is counted once
 #[test]
 fn counts_several_paths_once() {
     let temp = tree(&[("a/x.py", "x = 1\n"), ("b/y.py", "y = 1\n"), ("b/z.toml", "# c\nz = 1\n")]);
@@ -471,7 +471,7 @@ fn counts_several_paths_once() {
     assert_eq!(language(&json, "TOML", "other")["comment"], 1);
 }
 
-/// A file given as a path is counted as it is when its directory is the path
+// A file given as a path is counted as it is when its directory is the path
 #[test]
 fn counts_a_file_as_its_directory() {
     let temp = tree(&[
@@ -488,8 +488,8 @@ fn counts_a_file_as_its_directory() {
     assert_eq!(language(&json, "Rust", "test")["code"], 3);
 }
 
-/// A relative path is counted as its absolute path is, with the ignore files above it and the
-/// package names of the manifests below it, from the directory itself or from one inside it
+// A relative path is counted as its absolute path is, with the ignore files above it and the
+// package names of the manifests below it, from the directory itself or from one inside it
 #[test]
 fn relative_paths_count_as_absolute_paths() {
     let temp = tree(&[
@@ -516,8 +516,8 @@ fn relative_paths_count_as_absolute_paths() {
     assert_eq!(language(&json, "Rust", "test")["packages"][0]["name"], "crate-b");
 }
 
-/// A symlink found while walking is not followed, so its target is not counted twice, but a
-/// symlink given as a path is counted
+// A symlink found while walking is not followed, so its target is not counted twice, but a
+// symlink given as a path is counted
 #[cfg(unix)]
 #[test]
 fn does_not_follow_symlinks_while_walking() {
@@ -531,7 +531,7 @@ fn does_not_follow_symlinks_while_walking() {
     assert_eq!(json["totals"]["total"]["files"], 1);
 }
 
-/// Files over `--max-file-size` megabytes are skipped
+// Files over `--max-file-size` megabytes are skipped
 #[test]
 fn skips_files_over_max_file_size() {
     let temp = tree(&[("small.py", "x = 1\n")]);
@@ -546,8 +546,8 @@ fn skips_files_over_max_file_size() {
     assert_eq!(count(&["--max-file-size", "1"]), 1);
 }
 
-/// Files over 1 GiB are skipped, `--no-large` skips files over 10 MB, and `--large` counts files of
-/// any size. `--max-file-size` sets any other limit.
+// Files over 1 GiB are skipped, `--no-large` skips files over 10 MB, and `--large` counts files of
+// any size. `--max-file-size` sets any other limit.
 #[test]
 fn large_flags_set_the_size_limit() {
     let temp = tree(&[("small.py", "x = 1\n")]);
@@ -570,7 +570,7 @@ fn large_flags_set_the_size_limit() {
     assert_eq!(count(&["--large"]), 2);
 }
 
-/// Documentation, configuration and build files have one row, wherever they are
+// Documentation, configuration and build files have one row, wherever they are
 #[test]
 fn docs_and_config_are_not_split_into_tests() {
     let temp =
@@ -581,8 +581,8 @@ fn docs_and_config_are_not_split_into_tests() {
     assert_eq!(json["totals"]["test"]["files"], 0);
 }
 
-/// `(source)` only shows beside `(tests)`, and a breakdown of one row, which repeats the row above
-/// it, shows only with a `--depth`
+// `(source)` only shows beside `(tests)`, and a breakdown of one row, which repeats the row above
+// it, shows only with a `--depth`
 #[test]
 fn labels_and_single_parts() {
     let temp = tree(&[
@@ -626,7 +626,7 @@ fn labels_and_single_parts() {
     assert!(text.lines().any(|l| l.starts_with("Python ")) && !text.contains("(source)"), "{text}");
 }
 
-/// Without a `--depth`, other formats are one number each, however few languages there are
+// Without a `--depth`, other formats are one number each, however few languages there are
 #[test]
 fn other_formats_are_not_broken_down_by_default() {
     let temp = tree(&[("a/x.rs", "fn a() {}\n"), ("a/x.md", "# a\n"), ("b/x.md", "# b\n")]);
@@ -642,8 +642,8 @@ fn other_formats_are_not_broken_down_by_default() {
     assert!(after(&text(&["--depth", "1"]), "Markdown").starts_with("  a "));
 }
 
-/// Without a `--depth`, a row with less than 2% of the lines above it is folded into `…`, which
-/// still adds up to the row above
+// Without a `--depth`, a row with less than 2% of the lines above it is folded into `…`, which
+// still adds up to the row above
 #[test]
 fn small_rows_are_folded_by_default() {
     let big = "fn a() {}\n".repeat(99);
@@ -663,7 +663,7 @@ fn small_rows_are_folded_by_default() {
     assert!(text(&["--depth", "1"]).lines().any(|l| l.starts_with("  small ")));
 }
 
-/// A reader that stops early, such as `head`, ends the report without an error or a panic
+// A reader that stops early, such as `head`, ends the report without an error or a panic
 #[test]
 fn stops_quietly_when_the_reader_closes() {
     // With `--depth`, no row is folded, so each directory is a row and the report is larger than a
@@ -686,8 +686,8 @@ fn stops_quietly_when_the_reader_closes() {
     assert!(output.stderr.is_empty(), "{}", String::from_utf8_lossy(&output.stderr));
 }
 
-/// The text report is colored only on a terminal or with `COLOR`, `NO_COLOR` wins over `COLOR`, and
-/// JSON is never colored
+// The text report is colored only on a terminal or with `COLOR`, `NO_COLOR` wins over `COLOR`, and
+// JSON is never colored
 #[test]
 fn colors_the_text_report_only_when_asked() {
     let temp = tree(&[("a/x.rs", "fn a() {}\n"), ("b/y.rs", "fn b() {}\n")]);
@@ -705,7 +705,7 @@ fn colors_the_text_report_only_when_asked() {
     assert!(!run(&["-o", "json"], &[("COLOR", "1")]).contains('\x1b'));
 }
 
-/// Help is colored under the same rules as the report, with plain text when it is piped
+// Help is colored under the same rules as the report, with plain text when it is piped
 #[test]
 fn colors_help_only_when_asked() {
     let help = |env: &[(&str, &str)]| {
@@ -730,7 +730,7 @@ fn colors_help_only_when_asked() {
     assert_eq!(stripped.collect::<String>(), plain);
 }
 
-/// `--languages` names each language once, even one whose files are counted in two ways
+// `--languages` names each language once, even one whose files are counted in two ways
 #[test]
 fn languages_lists_each_name_once() {
     let output = ripcloc().arg("--languages").output().unwrap();
@@ -751,8 +751,8 @@ fn languages_lists_each_name_once() {
     );
 }
 
-/// Without a `--depth`, a language with less than 1% of the report's lines is one row, and with a
-/// `--depth` it is broken down
+// Without a `--depth`, a language with less than 1% of the report's lines is one row, and with a
+// `--depth` it is broken down
 #[test]
 fn small_languages_are_not_broken_down() {
     let big = "fn a() {}\n".repeat(300);
@@ -772,7 +772,7 @@ fn small_languages_are_not_broken_down() {
     );
 }
 
-/// A missing path is an error
+// A missing path is an error
 #[test]
 fn rejects_missing_paths() {
     let output = ripcloc().args(["does-not-exist"]).output().unwrap();
@@ -780,8 +780,8 @@ fn rejects_missing_paths() {
     assert!(String::from_utf8_lossy(&output.stderr).contains("does-not-exist"));
 }
 
-/// In a workspace that is found without configuration, each language row is broken down by the
-/// packages of the workspace, and the report has no `packages` of its own
+// In a workspace that is found without configuration, each language row is broken down by the
+// packages of the workspace, and the report has no `packages` of its own
 #[test]
 fn auto_detect_workspace_packages() {
     let dir = fixture("cloc-cmd-auto-detect");
@@ -797,8 +797,8 @@ fn auto_detect_workspace_packages() {
     assert_eq!((rust["files"].clone(), rust["code"].clone()), (2.into(), 6.into()));
 }
 
-/// A Rust source file with an inline test module is one source file, and the lines of the module,
-/// exactly, are tests
+// A Rust source file with an inline test module is one source file, and the lines of the module,
+// exactly, are tests
 #[test]
 fn inline_tests_move_lines_but_not_the_file() {
     let temp = tree(&[(
@@ -828,7 +828,7 @@ fn inline_tests_move_lines_but_not_the_file() {
     assert_eq!(tests.split_whitespace().nth(2), Some("–"), "{text}");
 }
 
-/// `--no-ignore` counts what ignore files leave out
+// `--no-ignore` counts what ignore files leave out
 #[test]
 fn no_ignore_counts_ignored_files() {
     let temp = tree(&[
@@ -862,8 +862,8 @@ fn mixed_tree() -> tempfile::TempDir {
     ])
 }
 
-/// Every row and total has `lines`, the sum of its blank, comment and code lines, and the report
-/// says which schema it follows.
+// Every row and total has `lines`, the sum of its blank, comment and code lines, and the report
+// says which schema it follows.
 #[test]
 fn json_has_lines_and_a_schema() {
     let json = cloc_json(mixed_tree().path());
@@ -877,8 +877,8 @@ fn json_has_lines_and_a_schema() {
     }
 }
 
-/// With `--no-attribution`, each language is one row of kind `code`, and the totals are of code and
-/// other formats
+// With `--no-attribution`, each language is one row of kind `code`, and the totals are of code and
+// other formats
 #[test]
 fn no_attribution_counts_each_language_as_one_row() {
     let temp = mixed_tree();
@@ -909,8 +909,8 @@ fn no_attribution_counts_each_language_as_one_row() {
     assert_eq!(attributed["totals"]["total"], json["totals"]["total"]);
 }
 
-/// Text rows have no `(source)` or `(tests)`, and the footer totals code and other formats apart
-/// only when there are both
+// Text rows have no `(source)` or `(tests)`, and the footer totals code and other formats apart
+// only when there are both
 #[test]
 fn no_attribution_text_output() {
     let temp = mixed_tree();
@@ -934,7 +934,7 @@ fn no_attribution_text_output() {
     assert!(text(&["--attribution"]).contains("Rust (tests)"));
 }
 
-/// `--compact` is `--no-attribution` without a breakdown, unless a `--depth` asks for one
+// `--compact` is `--no-attribution` without a breakdown, unless a `--depth` asks for one
 #[test]
 fn compact_is_one_row_per_language() {
     let temp = mixed_tree();
@@ -956,7 +956,7 @@ fn compact_is_one_row_per_language() {
 // Errors and plain output
 // =============================================================================
 
-/// Contradictory flags are a usage error instead of the last one winning.
+// Contradictory flags are a usage error instead of the last one winning.
 #[test]
 fn contradictory_flags_are_errors() {
     let pairs: &[&[&str]] = &[
@@ -976,7 +976,7 @@ fn contradictory_flags_are_errors() {
     }
 }
 
-/// A named file of a type that is not counted is left out, like such a file in a directory.
+// A named file of a type that is not counted is left out, like such a file in a directory.
 #[test]
 fn named_uncounted_file_is_ignored() {
     let temp = tree(&[("foo.unknownext", "hello\n"), ("lib.rs", "fn f() {}\n")]);
@@ -990,7 +990,7 @@ fn named_uncounted_file_is_ignored() {
     assert_eq!(report["totals"]["total"]["files"], 1, "{report}");
 }
 
-/// A directory with nothing to count is not an error.
+// A directory with nothing to count is not an error.
 #[test]
 fn directory_without_source_is_not_error() {
     let temp = tree(&[("foo.unknownext", "hello\n")]);
@@ -1014,14 +1014,14 @@ fn make_unreadable(dir: &Path, files: &[&str]) -> bool {
     true
 }
 
-/// When nothing could be counted, the report says how many files could not be read, with the
-/// right plural, whether the files are named or walked.
+// When nothing could be counted, the report says how many files could not be read, with the
+// right plural, whether the files are named or walked.
 #[cfg(unix)]
 #[yare::parameterized(
     named_one = { &["a.rs"], &["a.rs"], "No source files found (skipped 1 unreadable file).\n" },
     walked_many = { &["a.rs", "b.py", "c.go"], &[], "No source files found (skipped 3 unreadable files).\n" },
 )]
-fn unreadable_files_are_counted_when_nothing_is_found(
+fn unreadable_files_are_reported_when_nothing_is_found(
     files: &[&str],
     args: &[&str],
     expected: &str,
@@ -1037,7 +1037,7 @@ fn unreadable_files_are_counted_when_nothing_is_found(
     assert!(output.stderr.is_empty());
 }
 
-/// An unreadable file is not mentioned when other files are counted.
+// An unreadable file is not mentioned when other files are counted.
 #[cfg(unix)]
 #[test]
 fn unreadable_files_are_quiet_beside_a_report() {
@@ -1052,7 +1052,7 @@ fn unreadable_files_are_quiet_beside_a_report() {
     assert_eq!(report["totals"]["total"]["files"], 1, "{report}");
 }
 
-/// A file with a NUL byte near its start is binary and is not counted, whatever its extension.
+// A file with a NUL byte near its start is binary and is not counted, whatever its extension.
 #[test]
 fn binary_files_are_skipped() {
     let temp = tree(&[("bin.rs", "fn main() {}\n\0\x01\x02\n"), ("lib.rs", "fn f() {}\n")]);
@@ -1062,7 +1062,7 @@ fn binary_files_are_skipped() {
     assert_eq!(report["totals"]["total"]["files"], 1, "{report}");
 }
 
-/// A file that starts with a UTF-16 byte order mark is text, and is counted as its UTF-8 decoding.
+// A file that starts with a UTF-16 byte order mark is text, and is counted as its UTF-8 decoding.
 #[test]
 fn utf16_files_are_counted() {
     let temp = tree(&[("lib.rs", "fn f() {}\n")]);
@@ -1129,22 +1129,22 @@ fn help() -> String {
     String::from_utf8(output.stdout).unwrap()
 }
 
-/// The help lists every flag that the parser accepts except the hidden ones, and every flag that
-/// it lists is accepted.
+// The help lists every flag that the parser accepts except the hidden ones, and every flag that
+// it lists is accepted.
 #[test]
 fn help_lists_every_flag() {
     let parsed = parsed_flags();
-    let listed = mentioned_flags(&help());
+    let help_flags = mentioned_flags(&help());
     for flag in &parsed {
         let hidden = HIDDEN.contains(&flag.as_str());
-        assert_eq!(listed.contains(flag), !hidden, "{flag} in the help");
+        assert_eq!(help_flags.contains(flag), !hidden, "{flag} in the help");
     }
-    for flag in &listed {
+    for flag in &help_flags {
         assert!(parsed.contains(flag), "{flag} is in the help but is not parsed");
     }
 }
 
-/// Every flag in the README's Usage block is accepted, and the hidden flags are not there.
+// Every flag in the README's Usage block is accepted, and the hidden flags are not there.
 #[test]
 fn readme_usage_flags_exist() {
     // The published crate holds the README beside its manifest, and the repository two levels up.
@@ -1158,16 +1158,16 @@ fn readme_usage_flags_exist() {
     let (_, usage) = usage.split_once("```").unwrap();
     let (usage, _) = usage.split_once("```").unwrap();
     let parsed = parsed_flags();
-    let listed = mentioned_flags(usage);
-    assert!(!listed.is_empty());
-    for flag in &listed {
+    let readme_flags = mentioned_flags(usage);
+    assert!(!readme_flags.is_empty());
+    for flag in &readme_flags {
         assert!(parsed.contains(flag), "{flag} is in the README but is not parsed");
         assert!(!HIDDEN.contains(&flag.as_str()), "{flag} is hidden but in the README");
     }
 }
 
-/// `-h` and `--help` print the same plain text, which fits in 100 columns, even when color is
-/// asked for.
+// `-h` and `--help` print the same plain text, which fits in 100 columns, even when color is
+// asked for.
 #[test]
 fn help_is_plain_text() {
     let text = help();
@@ -1177,7 +1177,7 @@ fn help_is_plain_text() {
     assert!(text.lines().all(|l| l.len() < 100), "{text}");
 }
 
-/// `-V` and `--version` print the name and the version of the package.
+// `-V` and `--version` print the name and the version of the package.
 #[test]
 fn prints_the_version() {
     for flag in ["-V", "--version"] {
@@ -1194,7 +1194,7 @@ fn run_in_fixture(args: &[&str]) -> Vec<u8> {
     output.stdout
 }
 
-/// A value is given after a space, after `=`, or right after a short flag.
+// A value is given after a space, after `=`, or right after a short flag.
 #[test]
 fn values_take_every_syntax() {
     let json = run_in_fixture(&["-o", "json"]);
@@ -1206,7 +1206,7 @@ fn values_take_every_syntax() {
     assert_eq!(run_in_fixture(&["--depth=0"]), run_in_fixture(&["--depth", "0"]));
 }
 
-/// A repeated flag is accepted, and its last value wins.
+// A repeated flag is accepted, and its last value wins.
 #[test]
 fn last_value_wins() {
     let json = run_in_fixture(&["-o", "json"]);
@@ -1216,7 +1216,7 @@ fn last_value_wins() {
     assert_eq!(run_in_fixture(&["--no-ignore", "--no-ignore"]), run_in_fixture(&["--no-ignore"]));
 }
 
-/// After `--`, every argument is a path, even one that starts with `-`.
+// After `--`, every argument is a path, even one that starts with `-`.
 #[test]
 fn double_dash_ends_the_flags() {
     let temp = tree(&[("-c/x.rs", "fn a() {}\n")]);
@@ -1226,7 +1226,7 @@ fn double_dash_ends_the_flags() {
     assert_eq!(report["attribution"], true);
 }
 
-/// A usage error is printed to stderr with exit status 2 and a message that names the flag.
+// A usage error is printed to stderr with exit status 2 and a message that names the flag.
 #[test]
 fn usage_errors_name_the_flag() {
     let cases: &[(&[&str], &str)] = &[
@@ -1254,15 +1254,15 @@ fn usage_errors_name_the_flag() {
     }
 }
 
-/// A path that cannot be read fails the run with exit status 1, which is not a usage error.
+// A path that cannot be read fails the run with exit status 1, which is not a usage error.
 #[test]
 fn run_errors_exit_with_one() {
     let output = ripcloc().arg("does-not-exist").current_dir(fixture("cloc-cmd").path()).output();
     assert_eq!(output.unwrap().status.code(), Some(1));
 }
 
-/// The hidden `--max-depth` still limits the walk, and the hidden `--max-file-size` still limits
-/// the size of a file, as `skips_files_over_max_file_size` checks.
+// The hidden `--max-depth` still limits the walk, and the hidden `--max-file-size` still limits
+// the size of a file, as `skips_files_over_max_file_size` checks.
 #[test]
 fn hidden_flags_still_work() {
     let temp = tree(&[("top.rs", "fn a() {}\n"), ("a/b/deep.rs", "fn b() {}\n")]);
@@ -1277,7 +1277,7 @@ fn hidden_flags_still_work() {
     assert_eq!(files(&["--max-depth=2", "--max-file-size=1"]), 1);
 }
 
-/// `--languages`, `--deps` and `--no-deps` are accepted.
+// `--languages`, `--deps` and `--no-deps` are accepted.
 #[test]
 fn accepts_languages_and_deps() {
     for flag in ["--languages", "--deps", "--no-deps"] {
@@ -1286,9 +1286,9 @@ fn accepts_languages_and_deps() {
     }
 }
 
-/// A file named like a build script or a shell startup file is counted by its name, a `.d` file
-/// that lists a target's dependencies is not D, and a hidden startup file is counted when a path
-/// names it, although walking skips it
+// A file named like a build script or a shell startup file is counted by its name, a `.d` file
+// that lists a target's dependencies is not D, and a hidden startup file is counted when a path
+// names it, although walking skips it
 #[test]
 fn counts_files_by_name_and_tells_d_from_dependency_lists() {
     let temp = tree(&[
@@ -1319,8 +1319,8 @@ fn counts_files_by_name_and_tells_d_from_dependency_lists() {
     }
 }
 
-/// `--languages` lists every language with its extensions and file names, and whether it is split
-/// into source and tests, without counting any path
+// `--languages` lists every language with its extensions and file names, and whether it is split
+// into source and tests, without counting any path
 #[test]
 fn lists_languages() {
     let output = ripcloc().args(["--languages", "-o", "json", "no/such/path"]).output().unwrap();
@@ -1348,7 +1348,7 @@ fn lists_languages() {
     assert!(row("Prolog").contains(".pl (by content)"));
 }
 
-/// Meson and Vim script are counted by the names of their files, as well as by extension
+// Meson and Vim script are counted by the names of their files, as well as by extension
 #[test]
 fn counts_meson_and_vim_files_by_name() {
     let temp = tree(&[
@@ -1368,7 +1368,7 @@ fn counts_meson_and_vim_files_by_name() {
     assert_eq!(json["totals"]["total"]["files"], 6);
 }
 
-/// A `.pl` file is Prolog or Perl by its content
+// A `.pl` file is Prolog or Perl by its content
 #[test]
 fn tells_prolog_from_perl() {
     let temp = tree(&[
@@ -1384,8 +1384,8 @@ fn tells_prolog_from_perl() {
     assert_eq!(language(&json, "Perl", "source")["files"], 2);
 }
 
-/// A notebook's cells are counted, without its outputs, and a notebook that is not valid JSON is
-/// not counted
+// A notebook's cells are counted, without its outputs, and a notebook that is not valid JSON is
+// not counted
 #[test]
 fn counts_the_cells_of_notebooks() {
     let notebook = r##"{"cells": [

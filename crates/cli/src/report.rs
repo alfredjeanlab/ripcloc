@@ -13,19 +13,24 @@ use serde_json::{Map, Value, json};
 use crate::args::{Args, Format};
 use crate::color;
 
-/// The version of the JSON report's shape. It changes only when a field is removed or changes
-/// meaning, never when counts change or a field is added.
+/// The version of the JSON report's shape.
+///
+/// It changes only when a field is removed or changes meaning, never when counts change or a
+/// field is added.
 const SCHEMA: u32 = 1;
 
 /// The label of the files outside every package, and of the small rows folded into them.
 const REST: &str = "\u{2026}";
 
-/// The smallest share of its parent's lines, in percent, that a breakdown row has without a
-/// `--depth`. A smaller row is folded into [`REST`].
+/// The smallest percentage of the lines of its parent that a breakdown row has without a `--depth`.
+///
+/// A smaller row is folded into [`REST`].
 const MIN_SHARE_PERCENT: usize = 2;
 
 /// The smallest share of the report's lines, in percent, that a row has to be broken down without
-/// a `--depth`. A smaller language is one row.
+/// a `--depth`.
+///
+/// A smaller language is one row.
 const MIN_LANGUAGE_PERCENT: usize = 1;
 
 /// A row of the report with its language name and kind.
@@ -48,9 +53,10 @@ pub(crate) fn counts(counts: &Counts, args: &Args) -> anyhow::Result<String> {
     }
 }
 
-/// The rows in report order. Languages that are split into source and tests come before the
-/// formats that are not, each with the most code first, and a language's source comes before its
-/// tests.
+/// The rows in report order.
+///
+/// Languages that are split into source and tests come before the formats that are not, each with
+/// the most code first, and a language's source comes before its tests.
 fn sort_rows(rows: &Rows) -> Vec<Entry<'_>> {
     let mut code: HashMap<&str, usize> = HashMap::new();
     for ((name, _), row) in rows {
@@ -200,8 +206,8 @@ fn text_report(
 /// `sorted` followed by its breakdown.
 ///
 /// Without a `depth`, the formats that are not split into source and tests are one number each,
-/// small rows are folded together, a breakdown of one row is left out because it repeats the row
-/// above it, and a language with little of the `total` lines is not broken down.
+/// and small rows are folded together. A breakdown of one row is left out because it repeats the
+/// row above it, and a language with little of the `total` lines is not broken down.
 fn text_lines(
     sorted: &[Entry<'_>],
     rows: &Rows,
@@ -244,8 +250,8 @@ fn text_stats(stats: &Stats, label: &str, width: usize) -> String {
 
 /// How a row is broken down into the indented rows under it.
 ///
-/// Each level lists the labels below the row above it, then [`REST`] for the files that are in
-/// none of them, so that the rows at each level add up to the row above. A list of one row
+/// Each level lists the labels below the row above it, then [`REST`] for the files that are not
+/// in any of them. The rows at a level then add up to the row above. A list of one row
 /// repeats the row above it, so it is left out unless `single` keeps it to show where the row's
 /// files are. With `fold`, a row with less than [`MIN_SHARE_PERCENT`] of the lines of the row
 /// above it is folded into [`REST`].
@@ -313,8 +319,9 @@ impl Breakdown {
     }
 }
 
-/// The report of every language and format that is counted, with its extensions and file names,
-/// and whether its files are split into source and tests or counted as other.
+/// The report of every language and format that is counted, with its extensions and file names.
+///
+/// It also says whether the files of each are split into source and tests or counted as other.
 ///
 /// The text has a row for each, sorted by name, with its extensions and then, after `named`, its
 /// file names. An extension that the content decides is marked `(by content)`. A language whose

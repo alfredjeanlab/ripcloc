@@ -11,8 +11,8 @@ struct CfgTestInfo {
 }
 
 impl CfgTestInfo {
-    /// Find the test modules of `content`, and check that they are the same whether lexing skips
-    /// to the lines that counting pushes or lexes every line.
+    /// Find the test modules of `content`, and check that they match whether lexing skips to the
+    /// lines that counting pushes or lexes every line.
     fn parse(content: &(impl AsRef<[u8]> + ?Sized)) -> Self {
         let content = content.as_ref();
         let mut code_starts = Vec::new();
@@ -39,7 +39,7 @@ fn test_ranges(content: &[u8]) -> Vec<Range<usize>> {
 }
 
 /// The counts of `content` and of its test modules, found by lexing every line.
-fn counted_alone(content: &str) -> (LineCounts, LineCounts) {
+fn count_by_lexing(content: &str) -> (LineCounts, LineCounts) {
     let content = content.strip_prefix('\u{feff}').unwrap_or(content);
     let mut test = LineCounts::default();
     for span in test_spans(content.as_bytes(), &[]) {
@@ -957,7 +957,7 @@ fn nested_block_comments_hide_test_modules() {
     block_comments_on_plain_lines = { "#[cfg(unix)]\nfn a() {}\n/* a\n#[cfg(test)]\nmod hidden {\n}\n*/\n#[cfg(test)]\nmod tests {\n}\n" },
 )]
 fn skipping_to_code_starts_counts_as_lexing_every_line(content: &str) {
-    assert_eq!(count(content.as_bytes()), counted_alone(content));
+    assert_eq!(count(content.as_bytes()), count_by_lexing(content));
     CfgTestInfo::parse(content);
 }
 

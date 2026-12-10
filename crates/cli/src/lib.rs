@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Alfred Jean LLC
 
-//! The counting behind the `ripcloc` command. It is a library so that the benchmark can call the
-//! counters directly, and its API is not stable.
+//! The counting behind the `ripcloc` command.
+//!
+//! It is a library so that the benchmark can call the counters directly. Its API is not stable.
 
 pub mod cfg_test;
 mod count;

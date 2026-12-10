@@ -20,8 +20,10 @@ struct MultiLineAttr {
     start: usize,
 }
 
-/// The counts of the lines of a Rust source file, and the counts of the lines of its inline test
-/// modules, which are a part of the first. Each module is counted as a text of its own.
+/// The line counts of a Rust source file and the line counts of its inline test modules.
+///
+/// The lines of the test modules are also a part of the first counts, and each module is counted
+/// as a text of its own.
 pub fn count(content: &[u8]) -> (LineCounts, LineCounts) {
     let content = content.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(content);
     let mut code_starts = Vec::new();
@@ -43,16 +45,15 @@ pub fn count(content: &[u8]) -> (LineCounts, LineCounts) {
     (counts, test)
 }
 
-/// The byte ranges of the inline test modules of `content`, a Rust source file, each from the
-/// start of its first line to the start of the line after its last.
+/// The byte ranges of the inline test modules of `content`, which is a Rust source file.
 ///
-/// A test module is a `mod` item after a `#[cfg(...)]` attribute that names `test`, which may span
-/// lines, and it ends at the brace that brings the depth of the braces outside comments and
+/// A range runs from the start of the first line of its module to the start of the line after the
+/// last. A test module is a `mod` item after a `#[cfg(...)]` attribute that names `test`, which may
+/// span lines. It ends at the brace that brings the depth of the braces outside comments and
 /// strings back to 0. A module declared without a body, as in `mod tests;`, is not one.
 ///
-/// Lexing starts afresh at the lines in `code_starts`, which [`syntax::count_in`] pushes, and skips
-/// to the last of them before the next byte that matters. Only the lines from there to that byte
-/// are lexed.
+/// Lexing restarts at the lines that [`syntax::count_in`] pushes to `code_starts`. It skips to the
+/// last of them before the next byte that matters and lexes only the lines from there to that byte.
 pub fn test_spans(content: &[u8], code_starts: &[(usize, LineCounts)]) -> Vec<Range<usize>> {
     let mut spans = Vec::new();
     let mut in_cfg_test = false;
@@ -200,8 +201,8 @@ pub fn test_spans(content: &[u8], code_starts: &[(usize, LineCounts)]) -> Vec<Ra
 /// code of its line.
 ///
 /// The code of a line joins its runs outside comments and strings, in order. A comment or string
-/// that splits `#[cfg(` opens with `/`, `"` or `'` right after the part of `#[cfg(` before it, and
-/// the rest of `#[cfg(` follows it in order on the line.
+/// that splits `#[cfg(` opens with `/`, `"` or `'` right after the part of `#[cfg(` before it.
+/// The rest of `#[cfg(` follows it in order on the line.
 fn next_cfg(content: &[u8], mut from: usize) -> Option<usize> {
     const CFG: &[u8] = b"#[cfg(";
     loop {
@@ -235,6 +236,7 @@ fn contains(haystack: &[u8], needle: &[u8]) -> bool {
 }
 
 /// Detect if a line starts a #[cfg(...)] attribute.
+///
 /// Returns the state of the attribute parsing.
 fn detect_cfg_attr_start(line: &[u8], start: usize) -> Option<CfgAttrState> {
     // Check for #[cfg( pattern

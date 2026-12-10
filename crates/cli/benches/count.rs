@@ -2,12 +2,13 @@
 // Copyright (c) 2026 Alfred Jean LLC
 
 //! Counts generated sources of fixed content many times over, so that the instructions of a run
-//! are nearly all those of counting. `bench/instructions` builds and runs it, and reads the
-//! instruction counts of its runs from outside the process.
+//! are nearly all those of counting.
+//!
+//! `bench/instructions` builds and runs it, and reads the instruction counts of its runs from
+//! outside the process.
 //!
 //! The sources are mostly plain lines of code, with about the shares of blank lines, comments and
-//! strings that the code of Linux, React and Rust has, and some of the Rust sources end with a
-//! test module.
+//! strings of the code of Linux, React and Rust. Some Rust sources end with a test module.
 //!
 //! `count <input>` counts the input that is named, and `count none` only generates the inputs, so
 //! that the instructions of an input are those of its run less those of that one. Without a name,
@@ -18,14 +19,16 @@ use std::hint::black_box;
 use ripcloc::cfg_test;
 use ripcloc::syntax::{self, LineCounts};
 
-/// The number of files in each input, which makes each input a few hundred kilobytes.
+/// The number of files in each input, which makes an input a few hundred kilobytes.
 const FILES: usize = 40;
 
 /// The number of functions in each file.
 const FUNCTIONS: usize = 25;
 
-/// The number of times that a named input is counted, so that counting takes most of the
-/// instructions of a run rather than starting the process and generating the inputs does.
+/// The number of times that a named input is counted.
+///
+/// Counting then takes most of the instructions of a run, rather than starting the process and
+/// generating the inputs.
 const PASSES: usize = 50;
 
 /// The inputs, by name.

@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Alfred Jean LLC
 
-//! Line counting for Jupyter notebooks, whose cells are counted rather than the JSON that holds
-//! them.
+//! Line counting for Jupyter notebooks, whose cells are counted rather than the JSON around them.
 //!
-//! A code cell is counted in the language of the notebook's kernel, and a Markdown cell is prose,
-//! whose lines count as comments, since they explain the code as comments do. Raw cells are not
-//! counted, and neither are outputs, which can hold megabytes of images. The JSON is read with a
-//! deserializer that keeps only the sources of cells and the name of the kernel's language, so
-//! that an output is skipped without being copied.
+//! A code cell is counted in the language of the notebook's kernel. A Markdown cell is prose, whose
+//! lines count as comments, since they explain the code as comments do. Raw cells are not counted,
+//! and neither are outputs, which can contain megabytes of images. The JSON is read with a
+//! deserializer that keeps only the sources of cells and the name of the kernel's language, so that
+//! an output is skipped without being copied.
 
 use std::fmt;
 use std::marker::PhantomData;
@@ -103,8 +102,9 @@ struct Metadata {
     kernelspec: Language,
 }
 
-/// The `language_info` or the `kernelspec` of a notebook's metadata, whose `name` and `language`
-/// are kept.
+/// The `language_info` or the `kernelspec` in the metadata of a notebook.
+///
+/// Only its `name` and `language` are kept.
 #[derive(Default)]
 struct Language {
     name: Option<String>,
@@ -125,8 +125,9 @@ struct Cell {
 
 /// A JSON object, read field by field into a value that starts as its default.
 trait Object: Default {
-    /// Read the value of the field `key` from `map` into `self`. A field that is not kept must
-    /// still be read, as an [`IgnoredAny`].
+    /// Read the value of the field `key` from `map` into `self`.
+    ///
+    /// A field that is not kept must still be read, as an [`IgnoredAny`].
     fn field<'de, A: MapAccess<'de>>(&mut self, key: &str, map: &mut A) -> Result<(), A::Error>;
 }
 
@@ -219,8 +220,7 @@ impl<'de, T: Object> Visitor<'de> for ObjectVisitor<T> {
     }
 }
 
-/// The source of a cell, which is a string or an array of strings, each a line that keeps its
-/// newline.
+/// The source of a cell, which is a string or an array of lines that each keep their newline.
 struct Source(String);
 
 impl<'de> Deserialize<'de> for Source {

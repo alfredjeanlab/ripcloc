@@ -118,10 +118,10 @@ fn cargo_packages(root: &Path) -> Vec<Package> {
     packages
 }
 
-/// Whether more than one directory below `root`, outside `vendor`, has `.go` files, in which case
-/// each such directory is a package named by its last component.
+/// Whether more than one directory below `root`, outside `vendor`, has `.go` files.
 ///
-/// The search stops at the second such directory, so it reads little of a large module.
+/// In that case each such directory is a package named by its last component. The search stops at
+/// the second such directory, so it reads little of a large module.
 pub fn go_has_packages(root: &Path) -> bool {
     fn count(dir: &Path, found: &mut usize) {
         let mut subdirs = Vec::new();
@@ -175,9 +175,9 @@ fn js_packages(root: &Path) -> Vec<Package> {
 
 /// The `packages` list of a `pnpm-workspace.yaml`.
 ///
-/// This is not a YAML parser. It reads the forms that pnpm documents, which are a block sequence
-/// under a top-level `packages` key and a flow sequence such as `packages: ['a/*', 'b']`, with
-/// quoted or plain items and `#` comments. Anything else yields an empty list.
+/// This is not a YAML parser. It reads the forms that pnpm documents. These are a block sequence
+/// under a top-level `packages` key and a flow sequence such as `packages: ['a/*', 'b']`,
+/// with quoted or plain items and `#` comments. Anything else yields an empty list.
 fn pnpm_packages(yaml: &str) -> Vec<String> {
     let mut lines = yaml.lines().map(strip_comment);
     let Some(rest) = lines.by_ref().find_map(|l| l.strip_prefix("packages:")) else {
@@ -230,22 +230,22 @@ fn strip_comment(line: &str) -> &str {
     line
 }
 
-/// The pieces of `text` between each `separator` that is outside quotes.
+/// The fields of `text` between each `separator` that is outside quotes.
 fn split_unquoted(text: &str, separator: char) -> Vec<&str> {
-    let (mut pieces, mut start, mut quote) = (Vec::new(), 0, None);
+    let (mut fields, mut start, mut quote) = (Vec::new(), 0, None);
     for (i, c) in text.char_indices() {
         match (quote, c) {
             (None, '\'' | '"') => quote = Some(c),
             (Some(q), _) if c == q => quote = None,
             (None, _) if c == separator => {
-                pieces.extend(text.get(start..i));
+                fields.extend(text.get(start..i));
                 start = i + c.len_utf8();
             }
             _ => {}
         }
     }
-    pieces.extend(text.get(start..));
-    pieces
+    fields.extend(text.get(start..));
+    fields
 }
 
 /// A YAML scalar without surrounding whitespace and quotes.

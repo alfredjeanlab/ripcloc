@@ -566,9 +566,9 @@ fn counts_source_and_text_formats_but_not_data() {
     assert!(
         ["rs", "py", "tsx", "mjs", "sh", "toml", "md", "json", "yaml"]
             .iter()
-            .all(|e| is_counted(e))
+            .all(|e| is_language_key(e))
     );
-    assert!(!["csv", "lock", "txt", "png"].iter().any(|e| is_counted(e)));
+    assert!(!["csv", "lock", "txt", "png"].iter().any(|e| is_language_key(e)));
 }
 
 #[test]
@@ -658,7 +658,7 @@ fn new_file_keys_and_languages() {
     assert_eq!(name("parse.yy"), "Yacc");
     assert_eq!(name("vmlinux.lds"), "Linker Script");
     assert_eq!(name("paper.sty"), "TeX");
-    assert!(!is_counted("po"));
+    assert!(!is_language_key("po"));
 }
 
 #[test]
@@ -759,7 +759,7 @@ fn languages_added_for_their_extensions() {
         ("app/build.gradle.kts", "Kotlin"),
     ] {
         assert_eq!(name(path), language, "{path}");
-        assert!(is_counted(&file_key(Path::new(path))), "{path}");
+        assert!(is_language_key(&file_key(Path::new(path))), "{path}");
     }
     for key in ["mdx", "gradle", "tfvars"] {
         assert!(!is_split(key), "{key}");
@@ -909,10 +909,10 @@ fn languages_and_formats_from_other_counters() {
         ("A.nuspec", "XML"),
     ] {
         assert_eq!(name(path), language, "{path}");
-        assert!(is_counted(&file_key(Path::new(path))), "{path}");
+        assert!(is_language_key(&file_key(Path::new(path))), "{path}");
     }
     assert_eq!(language_name("coq"), "Coq");
-    assert!(is_counted("coq"));
+    assert!(is_language_key("coq"));
     for key in ["adoc", "asciidoc", "bzl", "bazel", "bzlmod", "star"] {
         assert!(!is_split(key), "{key}");
     }
@@ -933,7 +933,7 @@ fn every_language_in_the_table_is_counted_with_a_comment_syntax() {
         let keys =
             keys.chain(language.extensions.iter().map(|e| file_key(Path::new(&format!("a.{e}")))));
         for key in keys {
-            assert!(is_counted(&key), "{key}");
+            assert!(is_language_key(&key), "{key}");
             assert!(comment_style(&key).is_some(), "{key}");
             assert_eq!(language_name(&key), language.name, "{key}");
             assert_eq!(is_split(&key), language.split, "{key}");
@@ -971,7 +971,7 @@ fn extensions_added_to_languages_that_were_counted() {
         assert_eq!(name(path), language, "{path}");
     }
     assert!(!is_split("hcl") && is_split("tf"));
-    assert!(!is_counted(&file_key(Path::new("a.filters"))));
+    assert!(!is_language_key(&file_key(Path::new("a.filters"))));
     let content = "#pragma once\nauto s = R\"(\n// in\n)\";\n// c\n";
     assert_eq!(counts(content, "hxx"), (0, 1, 4));
     assert_eq!(counts("<# a\n#>\n# b\nfunction F {}\n", "psm1"), (0, 3, 1));
@@ -1232,13 +1232,13 @@ fn languages_and_extensions_added_with_prolog_and_notebooks() {
         ("base.html.twig", "Twig"),
     ] {
         assert_eq!(name(path), language, "{path}");
-        assert!(is_counted(&file_key(Path::new(path))), "{path}");
+        assert!(is_language_key(&file_key(Path::new(path))), "{path}");
     }
     // A `.pl` file is Perl until its content says otherwise, and `.pro` is not counted.
     assert_eq!(name("a.pl"), "Perl");
     assert_eq!(language_name("prolog"), "Prolog");
-    assert!(!is_counted("pro"));
-    assert!(!is_counted(&file_key(Path::new("data/macros.meson"))));
+    assert!(!is_language_key("pro"));
+    assert!(!is_language_key(&file_key(Path::new("data/macros.meson"))));
     for key in ["jsonc", "json5", "meson.build", "jsonnet", "libsonnet", "svg", "mk"] {
         assert!(!is_split(key), "{key}");
     }
@@ -1389,5 +1389,5 @@ fn pl_key_reads_only_the_start_of_a_file() {
 #[test]
 fn swipl_scripts_are_prolog() {
     assert_eq!(shebang_key(b"#!/usr/bin/env swipl\n"), Some("prolog"));
-    assert!(is_counted("prolog"));
+    assert!(is_language_key("prolog"));
 }

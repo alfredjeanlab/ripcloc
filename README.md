@@ -118,4 +118,4 @@ A major release may remove or rename a flag or a JSON field, change what one mea
 A minor release may count new languages or find comments and tests more accurately.
 
 The text output may change in any release.
-Scripts should use `-o json`, which is stable.
+Scripts should use the stable `-o json`.

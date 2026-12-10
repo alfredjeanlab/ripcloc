@@ -7,7 +7,7 @@ use super::{find, line_end, lines, trim, trim_end, trim_start};
 
 /// A language or format that is counted, with the extensions and file names that select its files.
 #[derive(Debug)]
-pub struct Counted {
+pub struct LanguageEntry {
     pub name: &'static str,
     /// Whether its files are split into source and tests, rather than counted as other.
     pub split: bool,
@@ -22,15 +22,15 @@ pub struct Counted {
 
 /// Defines [`LANGUAGES`] and the lookups that read it.
 ///
-/// A language's key is its first extension, unless its entry names a `key` before its extensions,
-/// which it does only when the key is not one of them, as `make` and `dockerfile` are not. Each
-/// lookup is a `match` that the compiler builds from the table. Its arms are tried in the order of
-/// the table, so the most common languages come first.
+/// A language's key is its first extension, unless its entry names a `key` before its extensions.
+/// An entry does that only when the key is not one of them, as `make` and `dockerfile` are not.
+/// Each lookup is a `match` that the compiler builds from the table. Its arms are tried in the
+/// order of the table, so the most common languages come first.
 macro_rules! languages {
     ($($name:literal $split:ident $(key $key:literal)? [$($ext:literal),*]
         $(shared [$($shared:literal),*])? $(names [$($file:literal),*])?;)*) => {
         /// Every language and format that is counted, in the order in which keys are looked up.
-        pub const LANGUAGES: &[Counted] = &[$(Counted {
+        pub const LANGUAGES: &[LanguageEntry] = &[$(LanguageEntry {
             name: $name,
             split: languages!(@split $split),
             extensions: &[$($ext),*],
@@ -47,8 +47,9 @@ macro_rules! languages {
             }
         }
 
-        /// Whether files with the key `key` are split into source and tests. Documentation, data,
-        /// configuration and build files are not.
+        /// Whether files with the key `key` are split into source and tests.
+        ///
+        /// Documentation, data, configuration and build files are not.
         pub fn is_split(key: &str) -> bool {
             match key {
                 $($(| $key)? $(| $ext)* => languages!(@split $split),)*
@@ -57,7 +58,7 @@ macro_rules! languages {
         }
 
         /// Whether files with the key `key` are counted.
-        pub fn is_counted(key: &str) -> bool {
+        pub fn is_language_key(key: &str) -> bool {
             match key {
                 $($(| $key)? $(| $ext)* => true,)*
                 _ => false,
@@ -260,8 +261,9 @@ languages! {
     "Twig" split ["twig"];
 }
 
-/// The key that the tables in this module use for a file: the key of a name in [`LANGUAGES`],
-/// such as `Makefile`, or else the lowercased extension.
+/// The key that the tables in this module use for a file.
+///
+/// It is the key of a name in [`LANGUAGES`], such as `Makefile`, or else the lowercased extension.
 pub fn file_key(path: &std::path::Path) -> String {
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
     if let Some(key) = name_key(name) {
@@ -315,26 +317,24 @@ pub fn shebang_key(content: &[u8]) -> Option<&'static str> {
     })
 }
 
-/// The key of a `.v` file whose content starts with `content`, which is `coq` for Coq and `v` for
-/// Verilog.
+/// The key of a `.v` file that starts with `content`, which is `coq` for Coq and `v` for Verilog.
 ///
 /// The start of the file is scored for each language, and Verilog must score higher to win.
 /// Keywords are whole words and case-sensitive, so `Module` is Coq and `module` is Verilog. A
-/// keyword that is distinctive, such as `Lemma` or `endmodule`, weighs more than one that is
-/// common, such as `End` or `begin`, so that a stray word does not decide. A line that ends in `.`
-/// after a capitalized command is a Coq sentence, and a line that ends in `;` is a Verilog
-/// statement.
+/// distinctive keyword, such as `Lemma` or `endmodule`, weighs more than a common one, such as
+/// `End` or `begin`, so that a stray word does not decide. A line that ends in `.` after a
+/// capitalized command is a Coq sentence, and a line that ends in `;` is a Verilog statement.
 ///
-/// The text inside comments and strings is skipped with one search for its end, since a comment
-/// can mention a keyword of either language. Each kind of comment scores only once, because a long
-/// license header is no stronger a sign than one line, and because Verilog writes attributes such
-/// as `(* keep *)` in the same way that Coq writes comments.
+/// The text inside comments and strings is skipped with one search for its end, since a comment can
+/// mention a keyword of either language. Each kind of comment scores only once, because a long
+/// license header is not a stronger sign than one line. Another reason is that Verilog writes
+/// attributes such as `(* keep *)` in the same way that Coq writes comments.
 ///
 /// Scanning stops at the end of the first line after which the scores differ by [`V_MARGIN`], so a
-/// typical file is decided in its first few lines of code, and it never goes past [`V_PREFIX`].
+/// typical file is decided in its first few lines of code. It never goes past [`V_PREFIX`].
 ///
-/// A tie, which includes a file with no signal at all, such as an empty one, goes to Coq, because
-/// a Verilog file almost always has a `module` or a statement that ends in `;` near its start.
+/// A tie goes to Coq, because a Verilog file almost always has a `module` or a statement that ends
+/// in `;` near its start. A tie includes a file with no signal at all, such as an empty one.
 pub fn v_key(content: &[u8]) -> &'static str {
     let start = content.get(..V_PREFIX).unwrap_or(content);
     let (mut coq, mut verilog) = (0u32, 0u32);
@@ -388,6 +388,7 @@ pub fn v_key(content: &[u8]) -> &'static str {
 const V_MARGIN: u32 = 8;
 
 /// Score the token at the start of `code`, which is outside every comment, and return its length.
+///
 /// `first_word` and `last` are the line's first word and its last byte that is not whitespace,
 /// which are updated with the token.
 fn v_token<'a>(
@@ -450,16 +451,18 @@ fn v_token<'a>(
     }
 }
 
-/// Whether a `.d` file whose content starts with `content` lists the dependencies of a target, as
-/// `gcc -MD`, `rustc --emit=dep-info` and other compilers write them, rather than being D.
+/// Whether a `.d` file whose content starts with `content` lists the dependencies of a target
+/// rather than being D.
 ///
-/// Such a file starts with a rule, such as `foo.o: foo.c foo.h \`, whose targets are paths. The
-/// first line is taken for a rule when it has a `:` right after a target, followed by whitespace
-/// or the end of the line, and the text before the `:` has a `.` or a `/`, as a path does. A D
-/// label such as `private:` has neither, and a line with a byte that D's code has and a rule does
-/// not, such as `(` in `version (Windows):` or `;` in `import std.stdio : writeln;`, is not a
-/// rule, nor is a line that starts with a comment, `import` or `module`. Only the first
-/// [`D_PREFIX`] bytes are read.
+/// `gcc -MD`, `rustc --emit=dep-info` and other compilers write such a list. It starts with a rule,
+/// such as `foo.o: foo.c foo.h \`, whose targets are paths. The first line is taken for a rule when
+/// a `:` comes right after a target and is followed by whitespace or the end of the line. The text
+/// before the `:` must also have a `.` or a `/`, as a path does.
+///
+/// A D label such as `private:` has neither. A line with a byte that D's code has and a rule does
+/// not, such as `(` in `version (Windows):` or `;` in `import std.stdio : writeln;`, is not a rule.
+/// Neither is a line that starts with a comment, `import` or `module`. Only the first [`D_PREFIX`]
+/// bytes are read.
 pub fn is_make_dependencies(content: &[u8]) -> bool {
     let start = content.get(..D_PREFIX).unwrap_or(content);
     let line = line_end(trim_start(start));
@@ -493,13 +496,13 @@ pub(super) const D_PREFIX: usize = 1024;
 /// The key of a `.pl` file whose content starts with `content`, which is `prolog` for Prolog and
 /// `pl` for Perl.
 ///
-/// A `#!` line that names `perl` or `swipl` decides at once. Otherwise each line is scored for
-/// each language, and Prolog must score higher to win, so that a tie, which includes a file with no
-/// signal at all, stays Perl, as every `.pl` file was before Prolog was counted. A directive such
-/// as `:- module(` is a strong sign of Prolog, and `use strict` and `my $` are strong signs of
+/// A `#!` line that names `perl` or `swipl` decides at once. Otherwise every line is scored for
+/// each language, and Prolog must score higher to win. A tie, which includes a file with no signal
+/// at all, therefore stays Perl, as every `.pl` file was before Prolog was counted. A directive
+/// such as `:- module(` is a strong sign of Prolog, and `use strict` and `my $` are strong signs of
 /// Perl. A `%` comment, a line that ends in `:-` or `.`, and a clause with `:-` in it are weaker
-/// signs of Prolog, and a `#` comment, a line that ends in `;`, `{` or `}`, and a sigil such as
-/// `$x` are weaker signs of Perl.
+/// signs of Prolog. A `#` comment, a line that ends in `;`, `{` or `}`, and a sigil such as `$x`
+/// are weaker signs of Perl.
 ///
 /// The lines of a `/* */` comment and of Perl's POD are skipped, and scanning stops at Perl's
 /// `__END__` or `__DATA__`. It also stops at the end of the first line after which the scores
@@ -541,9 +544,9 @@ pub fn pl_key(content: &[u8]) -> &'static str {
     if prolog > perl { "prolog" } else { "pl" }
 }
 
-/// The scores for Prolog and for Perl of `line`, a line of a `.pl` file without its surrounding
-/// whitespace. `in_comment` and `in_pod` are set when a `/*` comment or POD opens on it and does
-/// not close.
+/// The scores for Prolog and Perl of `line`, a line of a `.pl` file without surrounding whitespace.
+///
+/// `in_comment` and `in_pod` are set when a `/*` comment or POD opens on it and does not close.
 fn pl_line(line: &[u8], in_comment: &mut bool, in_pod: &mut bool) -> (u32, u32) {
     let starts = |prefix: &[u8]| line.starts_with(prefix);
     match line {

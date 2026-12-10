@@ -8,8 +8,9 @@
 #[derive(Clone, Copy)]
 pub(super) struct Literal {
     pub(super) open: &'static [u8],
-    /// The byte that escapes the byte after it, or 0 if there is none. A quote that is its own
-    /// escape stands for itself when it is doubled.
+    /// The byte that escapes the byte after it, or 0 if there is none.
+    ///
+    /// A quote that is its own escape stands for itself when it is doubled.
     pub(super) escape: u8,
     /// Whether a literal that is not closed on its line continues on the next.
     pub(super) spans: bool,
@@ -24,8 +25,9 @@ pub(super) enum Special {
     After(&'static [u8]),
     /// The quotes do not follow any of these, which make them a character, as in Scheme's `#\"`.
     UnlessAfter(&'static [&'static [u8]]),
-    /// The quotes follow `r`, `br` or `cr` and any number of `#`, as in Rust's `r#"..."#`, and the
-    /// literal closes at the quotes and as many `#`. An `r` that ends an identifier does not count.
+    /// The quotes follow `r`, `br` or `cr` and any number of `#`, as in Rust's `r#"..."#`.
+    ///
+    /// It closes at the quotes and as many `#`. An `r` that ends an identifier does not count.
     RustRaw,
     /// The quotes follow one or more `#`, as in Swift's `#"..."#`, and the literal closes at the
     /// quotes and as many `#`.
@@ -34,7 +36,7 @@ pub(super) enum Special {
     CppRaw,
     /// The literal closes at as many quotes as the run that opens it, as in C#'s `""""...""""`.
     Run,
-    /// A JavaScript template literal, whose `${...}` substitutions hold code.
+    /// A JavaScript template literal, whose `${...}` substitutions contain code.
     Template,
 }
 
@@ -51,8 +53,9 @@ const RUST: &[Literal] = &[lit(b"\"", 0, true, RustRaw), lit(b"\"", b'\\', true,
 const GO: &[Literal] = &[lit(b"`", 0, true, Plain), QUOTED];
 const JAVASCRIPT: &[Literal] =
     &[lit(b"`", 0, true, Template), QUOTED, lit(b"'", b'\\', false, Plain)];
-/// A prefix such as `r` or `b` does not change where a Python string ends, because even a raw
-/// string does not end at a quote after a backslash.
+/// A prefix such as `r` or `b` does not change where a Python string ends.
+///
+/// This is because even a raw string does not end at a quote after a backslash.
 const PYTHON: &[Literal] =
     &[TRIPLE, lit(b"'''", b'\\', true, Plain), QUOTED, lit(b"'", b'\\', false, Plain)];
 const CPP: &[Literal] = &[lit(b"\"", 0, true, CppRaw), QUOTED];
@@ -68,11 +71,12 @@ const SWIFT: &[Literal] =
     &[lit(b"\"\"\"", 0, true, Hashes), lit(b"\"", 0, false, Hashes), TRIPLE, QUOTED];
 /// Strings that span lines and have backslash escapes, as in OCaml, Julia and Lean.
 const SPANNING: Literal = lit(b"\"", b'\\', true, Plain);
-/// Elixir's heredocs hold documentation, whose Markdown headings start with `#`. A `"` does not
-/// span lines here, because `?"` is a character and not the start of a string.
+/// Elixir's heredocs contain documentation, whose Markdown headings start with `#`.
+///
+/// A `"` does not span lines here, because `?"` is a character and not the start of a string.
 const ELIXIR: &[Literal] = &[TRIPLE, lit(b"'''", b'\\', true, Plain), QUOTED];
 const JULIA: &[Literal] = &[TRIPLE, SPANNING];
-/// Nix's indented strings `''...''` hold shell scripts, whose `#` lines are code.
+/// Nix's indented strings `''...''` contain shell scripts, whose `#` lines are code.
 const NIX: &[Literal] = &[lit(b"''", 0, true, Plain), SPANNING];
 const SOLIDITY: &[Literal] = &[QUOTED, lit(b"'", b'\\', false, Plain)];
 /// Strings that span lines and stand for a quote with two quotes, as in Visual Basic and Coq.
@@ -86,14 +90,16 @@ const FSHARP: &[Literal] = &[
     lit(b"\"", b'"', true, After(b"@$")),
     SPANNING,
 ];
-/// Triple-quoted strings without escapes, as in PureScript and Nim, beside C's strings.
+/// Triple-quoted strings without escapes, as in PureScript and Nim, along with C's strings.
 const RAW_TRIPLE: &[Literal] = &[lit(b"\"\"\"", 0, true, Plain), QUOTED];
 /// VHDL's strings double their quotes and do not span lines.
 const VHDL: &[Literal] = &[lit(b"\"", b'"', false, Plain)];
 /// Pascal's strings double their quotes, so that `'{'` does not open a comment.
 const PASCAL: &[Literal] = &[lit(b"'", b'\'', false, Plain)];
-/// D's WYSIWYG strings `r"..."` and `` `...` `` have no escapes. A delimited string such as
-/// `q"(...)"` is taken for a plain string, which ends at the same quote unless it holds one.
+/// D's WYSIWYG strings `r"..."` and `` `...` `` have no escapes.
+///
+/// A delimited string such as `q"(...)"` is taken for a plain string, which ends at the same quote
+/// unless it contains one.
 const D: &[Literal] = &[lit(b"\"", 0, true, After(b"r")), lit(b"`", 0, true, Plain), SPANNING];
 /// In Emacs Lisp, `?"` and `?\"` are characters.
 const EMACS_LISP: &[Literal] = &[lit(b"\"", b'\\', true, UnlessAfter(&[b"?", b"?\\"]))];
@@ -120,8 +126,9 @@ const NUSHELL: &[Literal] = &[SPANNING, lit(b"'", 0, true, Plain), lit(b"`", 0, 
 const PROLOG: &[Literal] =
     &[lit(b"\"", b'\\', false, Plain), lit(b"'", b'\\', false, UnlessAfter(&[b"0"]))];
 
-/// The string literals of the language of `ext`, in the order in which they are tried. A `'` that
-/// does not open one of them starts a character literal or, in Rust, a lifetime.
+/// The string literals of the language of `ext`, in the order in which they are tried.
+///
+/// A `'` that does not open one of them starts a character literal or, in Rust, a lifetime.
 pub(super) fn literals(ext: &str) -> &'static [Literal] {
     match ext {
         "rs" => RUST,

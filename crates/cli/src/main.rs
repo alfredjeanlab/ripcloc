@@ -45,8 +45,7 @@ fn max_bytes(args: &Args) -> u64 {
     }
 }
 
-/// Write `report` to standard output at once, so that a reader that closes early is handled in
-/// one place.
+/// Write `report` to stdout at once, so that a reader that closes early is handled in one place.
 fn write_report(report: &str) -> anyhow::Result<()> {
     let mut stdout = std::io::stdout().lock();
     match stdout.write_all(report.as_bytes()).and_then(|()| stdout.flush()) {
