@@ -33,12 +33,12 @@ impl CfgTestInfo {
     }
 }
 
-/// The line ranges (0-indexed) of the inline test modules of a Rust source file.
+/// Locate the inline test modules of a Rust source file as 0-indexed line ranges.
 fn test_ranges(content: &[u8]) -> Vec<Range<usize>> {
     CfgTestInfo::parse(content).test_ranges
 }
 
-/// The counts of `content` and of its test modules, found by lexing every line.
+/// Count `content` and its test modules by lexing every line.
 fn count_by_lexing(content: &str) -> (LineCounts, LineCounts) {
     let content = content.strip_prefix('\u{feff}').unwrap_or(content);
     let mut test = LineCounts::default();

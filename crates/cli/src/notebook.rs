@@ -40,7 +40,7 @@ pub fn count(content: &[u8]) -> Option<LineCounts> {
     Some(counts)
 }
 
-/// The key of the language that a kernel names, such as `python` or `C++17`.
+/// Map the language that a kernel names, such as `python` or `C++17`, to its key.
 fn kernel_key(language: &str) -> &'static str {
     let language = language.to_ascii_lowercase();
     match language.as_str() {

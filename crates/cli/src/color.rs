@@ -28,7 +28,7 @@ pub fn paint(on: bool, code: u8, text: &str) -> String {
     if on { format!("\x1b[38;5;{code}m{text}\x1b[0m") } else { text.to_string() }
 }
 
-/// The help text with its section headings, its flags and its defaults colored.
+/// Color the section headings, flags and defaults of the help `text`.
 ///
 /// A heading is the word before the first `:` of a line that starts without indentation. A flag
 /// column is the start of an indented line that begins with `-` or `[`, up to the gap before its

@@ -20,7 +20,7 @@ struct MultiLineAttr {
     start: usize,
 }
 
-/// The line counts of a Rust source file and the line counts of its inline test modules.
+/// Count the lines of a Rust source file and, separately, of its inline test modules.
 ///
 /// The lines of the test modules are also a part of the first counts, and each module is counted
 /// as a text of its own.
@@ -45,7 +45,7 @@ pub fn count(content: &[u8]) -> (LineCounts, LineCounts) {
     (counts, test)
 }
 
-/// The byte ranges of the inline test modules of `content`, which is a Rust source file.
+/// Locate the inline test modules of `content`, which is a Rust source file, as byte ranges.
 ///
 /// A range runs from the start of the first line of its module to the start of the line after the
 /// last. A test module is a `mod` item after a `#[cfg(...)]` attribute that names `test`, which may
@@ -197,8 +197,7 @@ pub fn test_spans(content: &[u8], code_starts: &[(usize, LineCounts)]) -> Vec<Ra
     spans
 }
 
-/// The offset of the first `#` in `content` at or after `from` that may start `#[cfg(` in the
-/// code of its line.
+/// Find the first `#` in `content` at or after `from` that may start `#[cfg(` in the line's code.
 ///
 /// The code of a line joins its runs outside comments and strings, in order. A comment or string
 /// that splits `#[cfg(` opens with `/`, `"` or `'` right after the part of `#[cfg(` before it.

@@ -6,7 +6,7 @@
 //! - A walked root is a project, whose language is detected with [`Language::detect`].
 //! - Below a root, a directory with a manifest, such as `Cargo.toml`, starts a nested project.
 //! - Each project's workspace members are packages. A nested project without any is a package
-//!   itself, when its manifest names it.
+//!   itself, when its manifest declares a name.
 //! - A directory belongs to its innermost project and package, and to the group of the innermost
 //!   project that declares packages.
 //!
@@ -72,7 +72,7 @@ impl Resolver {
         }
     }
 
-    /// The context of `dir`, which is a walked root or below one.
+    /// Resolve the context of `dir`, which is a walked root or below one.
     ///
     /// A directory's parent is always resolved before it, so a project registers its packages
     /// before any directory inside them is resolved.

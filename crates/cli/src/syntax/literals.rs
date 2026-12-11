@@ -10,7 +10,7 @@ pub(super) struct Literal {
     pub(super) open: &'static [u8],
     /// The byte that escapes the byte after it, or 0 if there is none.
     ///
-    /// A quote that is its own escape stands for itself when it is doubled.
+    /// A doubled quote that is its own escape stands for one quote.
     pub(super) escape: u8,
     /// Whether a literal that is not closed on its line continues on the next.
     pub(super) spans: bool,
@@ -126,7 +126,7 @@ const NUSHELL: &[Literal] = &[SPANNING, lit(b"'", 0, true, Plain), lit(b"`", 0, 
 const PROLOG: &[Literal] =
     &[lit(b"\"", b'\\', false, Plain), lit(b"'", b'\\', false, UnlessAfter(&[b"0"]))];
 
-/// The string literals of the language of `ext`, in the order in which they are tried.
+/// Select the string literals of the language of `ext`, in the order in which they are tried.
 ///
 /// A `'` that does not open one of them starts a character literal or, in Rust, a lifetime.
 pub(super) fn literals(ext: &str) -> &'static [Literal] {

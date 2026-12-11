@@ -69,7 +69,7 @@ pub(crate) struct Args {
     pub(crate) languages: bool,
     /// The size in megabytes over which a file is skipped.
     ///
-    /// It is left out of the help, since `--large` and `--no-large` replace it.
+    /// The help lists `--large` and `--no-large` in place of this flag.
     pub(crate) max_file_size: Option<u64>,
     /// The deepest directory that is walked.
     ///
@@ -77,7 +77,7 @@ pub(crate) struct Args {
     pub(crate) max_depth: usize,
 }
 
-/// What the command line asks for.
+/// The action that the command line asks for.
 enum Parsed {
     Run(Args),
     Help,
@@ -183,7 +183,7 @@ fn parse(mut parser: lexopt::Parser) -> Result<Parsed, String> {
     Ok(Parsed::Run(args))
 }
 
-/// The value of `flag`, parsed as a number.
+/// Parse the value of `flag` as a number.
 fn number<T: FromStr>(parser: &mut lexopt::Parser, flag: &str) -> Result<T, String> {
     let value = parser.value().map_err(describe)?;
     match value.to_str().map(str::parse) {
@@ -196,7 +196,7 @@ fn invalid(value: &std::ffi::OsStr, flag: &str, expected: &str) -> String {
     format!("invalid value '{}' for {flag}, {expected}", value.to_string_lossy())
 }
 
-/// The message of a usage error that `lexopt` finds.
+/// Format a message for a usage error that `lexopt` finds.
 fn describe(error: lexopt::Error) -> String {
     match error {
         lexopt::Error::MissingValue { option: Some(option) } => format!("{option} needs a value"),

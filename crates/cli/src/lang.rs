@@ -273,10 +273,10 @@ impl Language {
     }
 }
 
-/// The name of a directory that a language's tools write, what it contains and where it is skipped.
+/// The name of a directory that a language's tools write, with its [`DirKind`] and [`Place`].
 struct SkippedDir(&'static str, DirKind, Place);
 
-/// What a skipped directory contains.
+/// The kind of content in a skipped directory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DirKind {
     /// Installed third-party code, which `--deps` counts.
@@ -285,7 +285,7 @@ pub enum DirKind {
     Output,
 }
 
-/// Where a directory with a skipped name is skipped.
+/// The part of a project where a directory with a skipped name is skipped.
 #[derive(Clone, Copy)]
 enum Place {
     Anywhere,
@@ -381,7 +381,7 @@ fn is_jvm_main(path: &Path) -> bool {
     false
 }
 
-/// The names of the entries in `dir`, which are empty when it cannot be read.
+/// Read the entry names of `dir`, which are empty when `dir` cannot be read.
 pub fn names(dir: &Path) -> Vec<String> {
     names_in(dir).collect()
 }
@@ -394,8 +394,8 @@ fn names_in(dir: &Path) -> impl Iterator<Item = String> {
         .map(|e| e.file_name().to_string_lossy().into_owned())
 }
 
-/// The set of `patterns`, in which `*` matches within one path component and only `**` crosses a
-/// `/`.
+/// Compile `patterns` into a set, in which `*` matches within one path component and only `**`
+/// crosses a `/`.
 ///
 /// This keeps `src/*Test/**` from matching a `LoadTest` package deep inside `src/main`.
 ///

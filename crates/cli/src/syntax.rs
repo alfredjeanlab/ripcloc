@@ -31,7 +31,7 @@ impl LineCounts {
         self.code += other.code;
     }
 
-    /// The counts of the lines that are in `self` but not in `part`, a part of the same text.
+    /// Count the lines that are in `self` but not in `part`, a part of the same text.
     pub fn without(self, part: LineCounts) -> LineCounts {
         LineCounts {
             blank: self.blank.saturating_sub(part.blank),
@@ -220,11 +220,11 @@ pub fn comment_style(ext: &str) -> Option<CommentStyle> {
 
 /// Count the lines of `content`, using the comment syntax for the extension `ext`.
 ///
-/// A line with code is code, even when a block comment opens or closes on it, and the lines after
-/// it inside the comment are comments. Every non-blank line inside a string literal is code, even
-/// if it looks like a comment. The exception is a Python docstring, a string that is a statement of
-/// its own, whose lines are comments. Without a known comment syntax, every non-blank line is code.
-/// The content need not be UTF-8, and a leading UTF-8 byte order mark is ignored.
+/// A line with code is code, even when a block comment opens or closes on that line, and the
+/// following lines inside the comment are comments. Every non-blank line inside a string literal is
+/// code, even if it looks like a comment. The exception is a Python docstring, a string that is a
+/// statement of its own, whose lines are comments. Without a known comment syntax, every non-blank
+/// line is code. The content need not be UTF-8, and a leading UTF-8 byte order mark is ignored.
 ///
 /// In HTML, Vue and Svelte, the lines inside a `<script>` or `<style>` element are counted in its
 /// language, and the lines that open and close it are markup.
@@ -339,9 +339,9 @@ type CodeStarts = Vec<(usize, LineCounts)>;
 /// Count the lines of `content`, markup in the language of `ext` that has `<script>` and `<style>`
 /// elements, whose bodies are counted in their own languages.
 ///
-/// An element has a body only when its opening tag ends on the line where it starts and the element
-/// does not close on that line. The body ends at the first line with the closing tag, as it does in
-/// a browser. This is so even when the tag is inside a string or comment of the embedded language.
+/// An element has a body only when its opening tag ends on its first line and the element does not
+/// close on that line. The body ends at the first line with the closing tag, as it does in a
+/// browser. This is so even when the tag is inside a string or comment of the embedded language.
 fn count_markup(content: &[u8], ext: &str) -> LineCounts {
     let mut counts = LineCounts::default();
     let offset = |line: &[u8]| line.as_ptr().addr() - content.as_ptr().addr();
@@ -414,7 +414,7 @@ fn element_opening(line: &[u8], in_comment: &mut bool) -> Option<(&'static [u8],
     }
 }
 
-/// The language extension of a `<script>` element if `script`, or else of a `<style>` element.
+/// Pick the language extension of a `<script>` element if `script`, or else of a `<style>` element.
 ///
 /// The element has the `attributes` in its opening tag. The extension of an unknown language is
 /// empty, so that every line of the element is code.
@@ -458,7 +458,7 @@ fn element_language(script: bool, attributes: &[u8]) -> &'static str {
     }
 }
 
-/// The value of the attribute `name` in the `attributes` of a tag, without its quotes.
+/// Find the value of the attribute `name` in the `attributes` of a tag, without its quotes.
 fn attribute<'a>(attributes: &'a [u8], name: &[u8]) -> Option<&'a [u8]> {
     let mut i = 0;
     loop {
@@ -485,7 +485,7 @@ fn starts_with_ignore_case(text: &[u8], prefix: &[u8]) -> bool {
     text.get(..prefix.len()).is_some_and(|head| head.eq_ignore_ascii_case(prefix))
 }
 
-/// The offset of the first `needle` in `text`, ignoring ASCII case.
+/// Find the first `needle` in `text`, ignoring ASCII case.
 fn find_ignore_case(text: &[u8], needle: &[u8]) -> Option<usize> {
     let first = *needle.first()?;
     let (lower, upper) = (first.to_ascii_lowercase(), first.to_ascii_uppercase());
@@ -493,8 +493,8 @@ fn find_ignore_case(text: &[u8], needle: &[u8]) -> Option<usize> {
         .find(|&at| starts_with_ignore_case(text.get(at..).unwrap_or_default(), needle))
 }
 
-/// The lines of a text in one language, each with its code, which is the line without its comments
-/// and its string and character literals.
+/// The lines of a text in one language, each with its code, which is the line without comments or
+/// string and character literals.
 ///
 /// The code of a line is found only when [`CodeLines::code`] asks for it. A line whose code is not
 /// needed is only scanned for the state after it, which costs less.
@@ -511,7 +511,7 @@ pub struct CodeLines<'a> {
 }
 
 impl<'a> CodeLines<'a> {
-    /// The lines of `content` in the language of `ext`.
+    /// Split `content` into lines in the language of `ext`.
     pub fn new(content: &'a [u8], ext: &str) -> Self {
         let (syntax, state) = (Syntax::new(ext), State::default());
         Self { lines: lines(content), syntax, state, unscanned: None, run: &[], joined: Vec::new() }
@@ -534,7 +534,7 @@ impl<'a> CodeLines<'a> {
         self.unscanned
     }
 
-    /// The code of the line that [`CodeLines::next_line`] returned last.
+    /// Strip comments and literals from the line that [`CodeLines::next_line`] returned last.
     pub fn code(&mut self) -> &[u8] {
         if let Some(line) = self.unscanned.take() {
             let (run, joined) = (&mut self.run, &mut self.joined);
@@ -671,7 +671,7 @@ struct Comment {
     depth: u32,
 }
 
-/// Where the scanner is between lines and within a line.
+/// The context that the scanner is in, between lines and within a line.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 enum Mode {
     #[default]
@@ -852,7 +852,7 @@ impl Syntax {
         }
     }
 
-    /// The offset of the first byte in `text` that the scanner stops at.
+    /// Find the first byte in `text` that the scanner stops at.
     fn find_special(&self, text: &[u8]) -> Option<usize> {
         match *self.special_bytes {
             [] => None,
@@ -1038,8 +1038,8 @@ impl Syntax {
     /// Return the first line that does not meet these conditions, or `None` after the last line.
     ///
     /// Such a line is blank, a line comment or code by its first bytes alone, and most lines are
-    /// such lines. The loop keeps its cursor and counts in registers only when it is a function of
-    /// its own, since the state of the loop in [`Syntax::count`] crowds them out.
+    /// such lines. The loop keeps the cursor and counts in registers only as a separate function,
+    /// since the state of the loop in [`Syntax::count`] crowds them out.
     #[inline(never)]
     fn count_plain<'a, const PUSH: bool>(
         &self,
@@ -1081,8 +1081,8 @@ impl Syntax {
     ///
     /// The text is a line without leading whitespace that starts in code outside every string.
     ///
-    /// The loop in [`Syntax::count_plain`] keeps more of its state in registers when this is not
-    /// inlined into it.
+    /// The loop in [`Syntax::count_plain`] keeps more state in registers when this is not inlined
+    /// into the loop.
     #[inline(never)]
     fn line_comment(&self, text: &[u8]) -> Option<bool> {
         // Delimiters such as `REM ` end in a space, so they are matched against the line without
@@ -1118,12 +1118,12 @@ impl Syntax {
         }
     }
 
-    /// The sorted offsets of the lines of `content` that may end inside a block comment that
-    /// opens after code on them.
+    /// Find the lines of `content` that may end inside a block comment that opens after code on
+    /// them, and give their sorted offsets.
     ///
-    /// Such a line has an opening delimiter with something before it and, unless comments nest,
-    /// no close after it. Some lines found are only inside strings or comments, which costs time
-    /// but not accuracy.
+    /// Such a line has an opening delimiter after something else and, unless comments nest, no
+    /// closing delimiter after the opening one. Some lines found are only inside strings or
+    /// comments, which costs time but not accuracy.
     fn opens_after_code(&self, content: &[u8]) -> Vec<usize> {
         let mut offsets = Vec::new();
         for &(open, close) in self.style.block {
@@ -1278,8 +1278,8 @@ impl Syntax {
     ///
     /// A statement continues when the line before ends with `\`, an operator, a comma, `.` or an
     /// opening bracket, or with `and`, `or`, `not`, `in`, `is`, `if` or `else`. It also continues
-    /// when that line opens more brackets than it closes. Since two strings in brackets join into
-    /// one, it continues as well when that line is a string that is not a docstring.
+    /// when that line has more opening brackets than closing ones. Since two strings in brackets
+    /// join into one, it continues as well when that line is a string that is not a docstring.
     #[inline(never)]
     fn continues(
         &self,
@@ -1368,12 +1368,12 @@ impl Syntax {
 enum Docstring {
     /// The string ends on the line, and nothing but a comment follows it.
     Line,
-    /// The string continues past the line, and is a docstring if its statement ends where it does.
+    /// The string continues past the line, and is a docstring if its statement ends with the string.
     Opens(Str),
 }
 
-/// The offset of the quote that opens the string at the start of `text`, or `None` if `text` does
-/// not start with a string.
+/// Locate the quote that opens the string at the start of `text`, or `None` if `text` does not
+/// start with a string.
 ///
 /// The string may have a prefix of `r`, `u` or `b` in either case.
 fn string_start(text: &[u8]) -> Option<usize> {
@@ -1386,7 +1386,7 @@ fn string_start(text: &[u8]) -> Option<usize> {
 
 /// Whether `rest`, the text after a string, ends the statement that the string starts.
 ///
-/// It does when it is blank or a comment.
+/// It does when `rest` is blank or a comment.
 fn ends_statement(rest: &[u8]) -> bool {
     matches!(trim_start(rest).first(), None | Some(b'#'))
 }
@@ -1437,7 +1437,7 @@ fn regex_end(code: &[u8], slash: usize) -> usize {
     code.len()
 }
 
-/// The offset of the first of `bytes` in `content` at or after `from`, or else `usize::MAX`.
+/// Find the first of `bytes` in `content` at or after `from`, or else give `usize::MAX`.
 fn find_any(content: &[u8], from: usize, bytes: &[u8]) -> usize {
     let Some(rest) = content.get(from..) else { return usize::MAX };
     let at = match *bytes {
@@ -1472,7 +1472,7 @@ fn mark(table: &mut [bool; 256], byte: u8) {
     }
 }
 
-/// The offset of the first `delimiter` in `text`.
+/// Find the first `delimiter` in `text`.
 fn find(text: &[u8], delimiter: &[u8]) -> Option<usize> {
     // Delimiters are a few bytes, so finding the first byte and comparing the rest is faster than
     // building a substring searcher for each line or file.
@@ -1495,8 +1495,8 @@ fn starts_with(text: &[u8], prefix: &[u8]) -> bool {
     text.len() >= prefix.len() && text.iter().zip(prefix).all(|(a, b)| a == b)
 }
 
-/// The lines of `content`, split as [`str::lines`] splits them, except that a line keeps a
-/// trailing `\r`, which [`trim`] removes.
+/// Split `content` into lines as [`str::lines`] does, except that a line keeps a trailing `\r`,
+/// which [`trim`] removes.
 pub fn lines(content: &[u8]) -> Lines<'_> {
     Lines { rest: Some(content) }
 }
@@ -1578,7 +1578,7 @@ pub fn trim_end(mut text: &[u8]) -> &[u8] {
     text
 }
 
-/// The width in bytes of the UTF-8 character that `first` starts, or 1 if `first` cannot start one.
+/// Measure the UTF-8 character that `first` starts in bytes, or give 1 if `first` cannot start one.
 pub fn utf8_width(first: u8) -> usize {
     match first {
         0xC0..=0xDF => 2,
@@ -1588,7 +1588,7 @@ pub fn utf8_width(first: u8) -> usize {
     }
 }
 
-/// The length of the whitespace character that starts `text`, if it starts with one.
+/// Measure the whitespace character that starts `text`, if `text` starts with one.
 ///
 /// A line rarely starts with a byte outside ASCII, and the loops that trim lines keep fewer
 /// registers busy when this is not inlined into them.
@@ -1598,7 +1598,7 @@ fn leading_whitespace_char(text: &[u8]) -> Option<usize> {
     text.get(..utf8_width(*text.first()?)).and_then(whitespace_char)
 }
 
-/// The length of `bytes` if they are exactly one whitespace character.
+/// Measure `bytes` if they are exactly one whitespace character.
 fn whitespace_char(bytes: &[u8]) -> Option<usize> {
     let mut chars = std::str::from_utf8(bytes).ok()?.chars();
     match (chars.next(), chars.next()) {

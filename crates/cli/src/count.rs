@@ -21,8 +21,8 @@ use crate::{cfg_test, notebook};
 /// The rows of the report, by language name and kind.
 pub type Rows = HashMap<(String, Kind), Row>;
 
-/// Whether a row counts source, tests, both of them without attribution, or a format that is not
-/// split into either.
+/// The kind of a row, which counts source, tests, both of them without attribution, or a format
+/// that is not split into either.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Kind {
     Source,
@@ -122,7 +122,7 @@ pub fn count(paths: &[PathBuf], options: &Options) -> anyhow::Result<Counts> {
 /// The most paths that are counted without the walker when every one is a file.
 const DIRECT_FILES: usize = 8;
 
-/// A path to count, with its type if it could be read.
+/// A path to count, with its type if the type could be read.
 struct Input {
     path: PathBuf,
     file_type: Option<FileType>,
@@ -328,7 +328,7 @@ fn is_test(path: &Path, context: &Context) -> bool {
         || Classifier::of(context.language).is_test(from(&context.project))
 }
 
-/// The key of the file at `path` and its text, or the error if the file cannot be read.
+/// Read the file at `path` with its key, or return the error if the file cannot be read.
 ///
 /// The text is in UTF-8 or another encoding that is compatible with ASCII. The result is `None`
 /// unless the file is a text file of a counted type and no larger than `max_bytes`.
@@ -369,11 +369,11 @@ fn source<'a>(
     Ok(Some((key, content)))
 }
 
-/// The content of the regular file at `path`, if it is at most `max_bytes`, or the error if the
+/// Read the regular file at `path` if the file is at most `max_bytes`, or return the error if the
 /// file cannot be opened or read.
 ///
 /// The size comes from the open file, so a file is stat'ed once. The content is read up to that
-/// size, so a file that grows while it is read is cut at the size it had when opened. With
+/// size, so a file that grows during the read is cut at its size when opened. With
 /// `script`, the rest of the file is read only when its first [`SHEBANG_PREFIX`] bytes start with
 /// `#!`, since most files without an extension are not scripts.
 fn read<'a>(
@@ -446,11 +446,10 @@ fn is_binary(content: &[u8]) -> bool {
     memchr::memchr(0, content.get(..BINARY_PREFIX).unwrap_or(content)).is_some()
 }
 
-/// The text of `content` in UTF-8, if `content` starts with a UTF-16 byte order mark.
+/// Decode `content` to UTF-8 if `content` starts with a UTF-16 byte order mark.
 ///
-/// UTF-16 text has NUL bytes, which would mark it as binary, and its line breaks and comment
-/// delimiters are two bytes wide, so it is decoded before it is counted. An unpaired surrogate
-/// becomes U+FFFD.
+/// UTF-16 text is decoded before counting, since NUL bytes would mark the file as binary, and its
+/// line breaks and comment delimiters are two bytes wide. An unpaired surrogate becomes U+FFFD.
 fn decode_utf16(content: &[u8]) -> Option<String> {
     let from_bytes = match content.get(..2)? {
         [0xFF, 0xFE] => u16::from_le_bytes,

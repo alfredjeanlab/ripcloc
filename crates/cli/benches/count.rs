@@ -97,8 +97,8 @@ fn rust_source(file: usize) -> String {
     text
 }
 
-/// The counts of the input named `input`, which is also the extension of its files, and the
-/// counts of its test modules.
+/// Count the files of the input named `input`, which is also their extension, and separately
+/// their test modules.
 fn count(input: &str, sources: &Sources) -> Option<(LineCounts, LineCounts)> {
     let files = match input {
         "c" => &sources.c,

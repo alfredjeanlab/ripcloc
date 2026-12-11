@@ -22,7 +22,7 @@ pub struct LanguageEntry {
 
 /// Defines [`LANGUAGES`] and the lookups that read it.
 ///
-/// A language's key is its first extension, unless its entry names a `key` before its extensions.
+/// A language's key is its first extension, unless the entry names a `key` before the extensions.
 /// An entry does that only when the key is not one of them, as `make` and `dockerfile` are not.
 /// Each lookup is a `match` that the compiler builds from the table. Its arms are tried in the
 /// order of the table, so the most common languages come first.
@@ -38,8 +38,7 @@ macro_rules! languages {
             names: &[$($($file),*)?],
         }),*];
 
-        /// The name of the language of files with the key `key`, which is the key itself when it
-        /// is not counted.
+        /// Name the language of files with the key `key`, or give the key if it is not counted.
         pub fn language_name(key: &str) -> &str {
             match key {
                 $($(| $key)? $(| $ext)* => $name,)*
@@ -70,7 +69,7 @@ macro_rules! languages {
     // The names are matched in a rule of their own, because the arm of a name needs the key of its
     // language, and a macro cannot repeat the optional key inside the repetition of the names.
     (@names $($keys:tt [$($file:literal),*])*) => {
-        /// The key of the files named `name`, if the name selects a language.
+        /// Map the file name `name` to the key of its language, if the name selects one.
         fn name_key(name: &str) -> Option<&'static str> {
             match name {
                 $($($file => Some(languages!(@key $keys)),)*)*
@@ -317,7 +316,7 @@ pub fn shebang_key(content: &[u8]) -> Option<&'static str> {
     })
 }
 
-/// The key of a `.v` file that starts with `content`, which is `coq` for Coq and `v` for Verilog.
+/// Tell Coq from Verilog by `content`, the start of a `.v` file, giving the key `coq` or `v`.
 ///
 /// The start of the file is scored for each language, and Verilog must score higher to win.
 /// Keywords are whole words and case-sensitive, so `Module` is Coq and `module` is Verilog. A
@@ -326,8 +325,8 @@ pub fn shebang_key(content: &[u8]) -> Option<&'static str> {
 /// capitalized command is a Coq sentence, and a line that ends in `;` is a Verilog statement.
 ///
 /// The text inside comments and strings is skipped with one search for its end, since a comment can
-/// mention a keyword of either language. Each kind of comment scores only once, because a long
-/// license header is not a stronger sign than one line. Another reason is that Verilog writes
+/// mention a keyword of either language. Each kind of comment scores only once, so that a long
+/// license header weighs as much as one line. Another reason is that Verilog writes
 /// attributes such as `(* keep *)` in the same way that Coq writes comments.
 ///
 /// Scanning stops at the end of the first line after which the scores differ by [`V_MARGIN`], so a
@@ -493,8 +492,7 @@ pub fn is_make_dependencies(content: &[u8]) -> bool {
 /// The most bytes at the start of a `.d` file that are read to tell a list of dependencies from D.
 pub(super) const D_PREFIX: usize = 1024;
 
-/// The key of a `.pl` file whose content starts with `content`, which is `prolog` for Prolog and
-/// `pl` for Perl.
+/// Tell Prolog from Perl by `content`, the start of a `.pl` file, giving the key `prolog` or `pl`.
 ///
 /// A `#!` line that names `perl` or `swipl` decides at once. Otherwise every line is scored for
 /// each language, and Prolog must score higher to win. A tie, which includes a file with no signal
@@ -506,7 +504,7 @@ pub(super) const D_PREFIX: usize = 1024;
 ///
 /// The lines of a `/* */` comment and of Perl's POD are skipped, and scanning stops at Perl's
 /// `__END__` or `__DATA__`. It also stops at the end of the first line after which the scores
-/// differ by [`PL_MARGIN`], and it never goes past [`PL_PREFIX`].
+/// differ by [`PL_MARGIN`], and never goes past [`PL_PREFIX`].
 pub fn pl_key(content: &[u8]) -> &'static str {
     let start = content.get(..PL_PREFIX).unwrap_or(content);
     if let Some(shebang) = start.strip_prefix(b"#!") {

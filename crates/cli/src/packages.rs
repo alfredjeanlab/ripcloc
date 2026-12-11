@@ -173,7 +173,7 @@ fn js_packages(root: &Path) -> Vec<Package> {
         .collect()
 }
 
-/// The `packages` list of a `pnpm-workspace.yaml`.
+/// Extract the `packages` list from `yaml`, the text of a `pnpm-workspace.yaml`.
 ///
 /// This is not a YAML parser. It reads the forms that pnpm documents. These are a block sequence
 /// under a top-level `packages` key and a flow sequence such as `packages: ['a/*', 'b']`,
@@ -230,7 +230,7 @@ fn strip_comment(line: &str) -> &str {
     line
 }
 
-/// The fields of `text` between each `separator` that is outside quotes.
+/// Split `text` at each `separator` that is outside quotes.
 fn split_unquoted(text: &str, separator: char) -> Vec<&str> {
     let (mut fields, mut start, mut quote) = (Vec::new(), 0, None);
     for (i, c) in text.char_indices() {
@@ -279,7 +279,7 @@ fn setup_py_name(setup: &str) -> Option<String> {
     })
 }
 
-/// The package directory of a Python project, named from `pyproject.toml` or `setup.py`.
+/// Find the package directory of a Python project that `pyproject.toml` or `setup.py` names.
 ///
 /// It is the first of a package under `src/`, `src/` itself, or a package in the root. A project
 /// with a name but without any of those is a package at the root.

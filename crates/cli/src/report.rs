@@ -36,7 +36,7 @@ const MIN_LANGUAGE_PERCENT: usize = 1;
 /// A row of the report with its language name and kind.
 type Entry<'a> = (&'a (String, Kind), &'a Row);
 
-/// The report of `counts`, in the format and with the breakdowns that `args` asks for.
+/// Render `counts` in the format and with the breakdowns that `args` asks for.
 pub(crate) fn counts(counts: &Counts, args: &Args) -> anyhow::Result<String> {
     let sorted = sort_rows(&counts.rows);
     let totals = Totals::of(&sorted);
@@ -123,7 +123,7 @@ fn json_report(sorted: &[Entry<'_>], totals: &Totals, attribution: bool) -> anyh
     Ok(format!("{}\n", serde_json::to_string_pretty(&report)?))
 }
 
-/// The JSON of one row, with its packages when any file is in a named package.
+/// Convert one row to JSON, with its packages when any file is in a named package.
 fn json_row(name: &str, kind: Kind, row: &Row) -> Value {
     let mut entry = json_stats(&row.stats);
     entry.insert("language".into(), json!(name));
@@ -202,12 +202,12 @@ fn text_report(
     Ok(out)
 }
 
-/// The lines of the text report above its totals, as (depth, label, stats), with each row of
-/// `sorted` followed by its breakdown.
+/// Lay out the rows of `sorted` for the text report as (depth, label, stats) lines above the
+/// totals, with each row followed by its breakdown.
 ///
 /// Without a `depth`, the formats that are not split into source and tests are one number each,
 /// and small rows are folded together. A breakdown of one row is left out because it repeats the
-/// row above it, and a language with little of the `total` lines is not broken down.
+/// row above, and a language with little of the `total` lines is not broken down.
 fn text_lines(
     sorted: &[Entry<'_>],
     rows: &Rows,
@@ -248,11 +248,11 @@ fn text_stats(stats: &Stats, label: &str, width: usize) -> String {
     format!("{label:<width$} {files:>5}  {lines:>8}  {blank:>8}  {comment:>8}  {code:>8}")
 }
 
-/// How a row is broken down into the indented rows under it.
+/// The settings that break a row down into the indented rows under it.
 ///
 /// Each level lists the labels below the row above it, then [`REST`] for the files that are not
 /// in any of them. The rows at a level then add up to the row above. A list of one row
-/// repeats the row above it, so it is left out unless `single` keeps it to show where the row's
+/// repeats the row above, so the list is left out unless `single` keeps it to show where the row's
 /// files are. With `fold`, a row with less than [`MIN_SHARE_PERCENT`] of the lines of the row
 /// above it is folded into [`REST`].
 struct Breakdown {
@@ -319,7 +319,7 @@ impl Breakdown {
     }
 }
 
-/// The report of every language and format that is counted, with its extensions and file names.
+/// Report every language and format that is counted, with its extensions and file names.
 ///
 /// It also says whether the files of each are split into source and tests or counted as other.
 ///
